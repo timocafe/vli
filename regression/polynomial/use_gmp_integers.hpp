@@ -39,6 +39,6 @@ namespace hp2c {
 // We use the gmp integer class
 typedef mpz_class large_int;
 
-} // namespace hp2c
+}  // namespace hp2c
 
-#endif // USE_GMP_INTEGERS_HPP
+#endif  // USE_GMP_INTEGERS_HPP

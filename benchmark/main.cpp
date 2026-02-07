@@ -1,20 +1,20 @@
 // system and boost
-#include "boost/lexical_cast.hpp"
+#include <gmpxx.h>
+#include <time.h>
+
 #include <boost/mpl/for_each.hpp>
 #include <chrono>
 #include <fstream>
-#include <gmpxx.h>
 #include <iomanip>
 #include <iostream>
 #include <string>
-#include <time.h>
 
+#include "boost/lexical_cast.hpp"
+#include "misc.hpp"
+#include "tools.h"
 #include "vli/integer.hpp"
 #include "vli/polynomial.hpp"
 #include "vli/vector.hpp"
-
-#include "misc.hpp"
-#include "tools.h"
 
 // The order __ORDER__ is passed now by cmake, see cmakelist of the main
 using vli::polynomial;
@@ -29,100 +29,87 @@ typedef vli::integer<256> vli_type_cpu_256;
  * bits
  * ----------------------------------------------------------------------------------
  */
-typedef vli::polynomial<vli_type_cpu_128, vli::max_order_each<__ORDER__>,
-                        vli::var<'x'>>
+typedef vli::polynomial<vli_type_cpu_128, vli::max_order_each<__ORDER__>, vli::var<'x'>>
     polynomial_type_each_x_128;
-typedef vli::polynomial<vli_type_cpu_128, vli::max_order_each<__ORDER__>,
-                        vli::var<'x'>, vli::var<'y'>>
+typedef vli::polynomial<vli_type_cpu_128, vli::max_order_each<__ORDER__>, vli::var<'x'>,
+                        vli::var<'y'>>
     polynomial_type_each_xy_128;
-typedef vli::polynomial<vli_type_cpu_128, vli::max_order_each<__ORDER__>,
-                        vli::var<'x'>, vli::var<'y'>, vli::var<'z'>>
+typedef vli::polynomial<vli_type_cpu_128, vli::max_order_each<__ORDER__>, vli::var<'x'>,
+                        vli::var<'y'>, vli::var<'z'>>
     polynomial_type_each_xyz_128;
-typedef vli::polynomial<vli_type_cpu_128, vli::max_order_each<__ORDER__>,
-                        vli::var<'x'>, vli::var<'y'>, vli::var<'z'>,
-                        vli::var<'w'>>
+typedef vli::polynomial<vli_type_cpu_128, vli::max_order_each<__ORDER__>, vli::var<'x'>,
+                        vli::var<'y'>, vli::var<'z'>, vli::var<'w'>>
     polynomial_type_each_xyzw_128;
-typedef vli::polynomial<vli_type_cpu_128, vli::max_order_combined<__ORDER__>,
-                        vli::var<'x'>>
+typedef vli::polynomial<vli_type_cpu_128, vli::max_order_combined<__ORDER__>, vli::var<'x'>>
     polynomial_type_combined_x_128;
-typedef vli::polynomial<vli_type_cpu_128, vli::max_order_combined<__ORDER__>,
-                        vli::var<'x'>, vli::var<'y'>>
+typedef vli::polynomial<vli_type_cpu_128, vli::max_order_combined<__ORDER__>, vli::var<'x'>,
+                        vli::var<'y'>>
     polynomial_type_combined_xy_128;
-typedef vli::polynomial<vli_type_cpu_128, vli::max_order_combined<__ORDER__>,
-                        vli::var<'x'>, vli::var<'y'>, vli::var<'z'>>
+typedef vli::polynomial<vli_type_cpu_128, vli::max_order_combined<__ORDER__>, vli::var<'x'>,
+                        vli::var<'y'>, vli::var<'z'>>
     polynomial_type_combined_xyz_128;
-typedef vli::polynomial<vli_type_cpu_128, vli::max_order_combined<__ORDER__>,
-                        vli::var<'x'>, vli::var<'y'>, vli::var<'z'>,
-                        vli::var<'w'>>
+typedef vli::polynomial<vli_type_cpu_128, vli::max_order_combined<__ORDER__>, vli::var<'x'>,
+                        vli::var<'y'>, vli::var<'z'>, vli::var<'w'>>
     polynomial_type_combined_xyzw_128;
 /*  -------------------------------------------------------------------- 192
  * bits
  * ----------------------------------------------------------------------------------
  */
-typedef vli::polynomial<vli_type_cpu_192, vli::max_order_each<__ORDER__>,
-                        vli::var<'x'>>
+typedef vli::polynomial<vli_type_cpu_192, vli::max_order_each<__ORDER__>, vli::var<'x'>>
     polynomial_type_each_x_192;
-typedef vli::polynomial<vli_type_cpu_192, vli::max_order_each<__ORDER__>,
-                        vli::var<'x'>, vli::var<'y'>>
+typedef vli::polynomial<vli_type_cpu_192, vli::max_order_each<__ORDER__>, vli::var<'x'>,
+                        vli::var<'y'>>
     polynomial_type_each_xy_192;
-typedef vli::polynomial<vli_type_cpu_192, vli::max_order_each<__ORDER__>,
-                        vli::var<'x'>, vli::var<'y'>, vli::var<'z'>>
+typedef vli::polynomial<vli_type_cpu_192, vli::max_order_each<__ORDER__>, vli::var<'x'>,
+                        vli::var<'y'>, vli::var<'z'>>
     polynomial_type_each_xyz_192;
-typedef vli::polynomial<vli_type_cpu_192, vli::max_order_each<__ORDER__>,
-                        vli::var<'x'>, vli::var<'y'>, vli::var<'z'>,
-                        vli::var<'w'>>
+typedef vli::polynomial<vli_type_cpu_192, vli::max_order_each<__ORDER__>, vli::var<'x'>,
+                        vli::var<'y'>, vli::var<'z'>, vli::var<'w'>>
     polynomial_type_each_xyzw_192;
-typedef vli::polynomial<vli_type_cpu_192, vli::max_order_combined<__ORDER__>,
-                        vli::var<'x'>>
+typedef vli::polynomial<vli_type_cpu_192, vli::max_order_combined<__ORDER__>, vli::var<'x'>>
     polynomial_type_combined_x_192;
-typedef vli::polynomial<vli_type_cpu_192, vli::max_order_combined<__ORDER__>,
-                        vli::var<'x'>, vli::var<'y'>>
+typedef vli::polynomial<vli_type_cpu_192, vli::max_order_combined<__ORDER__>, vli::var<'x'>,
+                        vli::var<'y'>>
     polynomial_type_combined_xy_192;
-typedef vli::polynomial<vli_type_cpu_192, vli::max_order_combined<__ORDER__>,
-                        vli::var<'x'>, vli::var<'y'>, vli::var<'z'>>
+typedef vli::polynomial<vli_type_cpu_192, vli::max_order_combined<__ORDER__>, vli::var<'x'>,
+                        vli::var<'y'>, vli::var<'z'>>
     polynomial_type_combined_xyz_192;
-typedef vli::polynomial<vli_type_cpu_192, vli::max_order_combined<__ORDER__>,
-                        vli::var<'x'>, vli::var<'y'>, vli::var<'z'>,
-                        vli::var<'w'>>
+typedef vli::polynomial<vli_type_cpu_192, vli::max_order_combined<__ORDER__>, vli::var<'x'>,
+                        vli::var<'y'>, vli::var<'z'>, vli::var<'w'>>
     polynomial_type_combined_xyzw_192;
 /*  -------------------------------------------------------------------- 256
  * bits
  * ----------------------------------------------------------------------------------
  */
-typedef vli::polynomial<vli_type_cpu_256, vli::max_order_each<__ORDER__>,
-                        vli::var<'x'>>
+typedef vli::polynomial<vli_type_cpu_256, vli::max_order_each<__ORDER__>, vli::var<'x'>>
     polynomial_type_each_x_256;
-typedef vli::polynomial<vli_type_cpu_256, vli::max_order_each<__ORDER__>,
-                        vli::var<'x'>, vli::var<'y'>>
+typedef vli::polynomial<vli_type_cpu_256, vli::max_order_each<__ORDER__>, vli::var<'x'>,
+                        vli::var<'y'>>
     polynomial_type_each_xy_256;
-typedef vli::polynomial<vli_type_cpu_256, vli::max_order_each<__ORDER__>,
-                        vli::var<'x'>, vli::var<'y'>, vli::var<'z'>>
+typedef vli::polynomial<vli_type_cpu_256, vli::max_order_each<__ORDER__>, vli::var<'x'>,
+                        vli::var<'y'>, vli::var<'z'>>
     polynomial_type_each_xyz_256;
-typedef vli::polynomial<vli_type_cpu_256, vli::max_order_each<__ORDER__>,
-                        vli::var<'x'>, vli::var<'y'>, vli::var<'z'>,
-                        vli::var<'w'>>
+typedef vli::polynomial<vli_type_cpu_256, vli::max_order_each<__ORDER__>, vli::var<'x'>,
+                        vli::var<'y'>, vli::var<'z'>, vli::var<'w'>>
     polynomial_type_each_xyzw_256;
-typedef vli::polynomial<vli_type_cpu_256, vli::max_order_combined<__ORDER__>,
-                        vli::var<'x'>>
+typedef vli::polynomial<vli_type_cpu_256, vli::max_order_combined<__ORDER__>, vli::var<'x'>>
     polynomial_type_combined_x_256;
-typedef vli::polynomial<vli_type_cpu_256, vli::max_order_combined<__ORDER__>,
-                        vli::var<'x'>, vli::var<'y'>>
+typedef vli::polynomial<vli_type_cpu_256, vli::max_order_combined<__ORDER__>, vli::var<'x'>,
+                        vli::var<'y'>>
     polynomial_type_combined_xy_256;
-typedef vli::polynomial<vli_type_cpu_256, vli::max_order_combined<__ORDER__>,
-                        vli::var<'x'>, vli::var<'y'>, vli::var<'z'>>
+typedef vli::polynomial<vli_type_cpu_256, vli::max_order_combined<__ORDER__>, vli::var<'x'>,
+                        vli::var<'y'>, vli::var<'z'>>
     polynomial_type_combined_xyz_256;
-typedef vli::polynomial<vli_type_cpu_256, vli::max_order_combined<__ORDER__>,
-                        vli::var<'x'>, vli::var<'y'>, vli::var<'z'>,
-                        vli::var<'w'>>
+typedef vli::polynomial<vli_type_cpu_256, vli::max_order_combined<__ORDER__>, vli::var<'x'>,
+                        vli::var<'y'>, vli::var<'z'>, vli::var<'w'>>
     polynomial_type_combined_xyzw_256;
 
-typedef boost::mpl::vector<
-    polynomial_type_each_xyz_128
-    //                          polynomial_type_each_xy_128,
-    //                          polynomial_type_each_x_128
-    //                            polynomial_type_each_xyzw_128// buffer can be
-    //                            too large cpu/gpu, be cautious
-    >
+typedef boost::mpl::vector<polynomial_type_each_xyz_128
+                           //                          polynomial_type_each_xy_128,
+                           //                          polynomial_type_each_x_128
+                           //                            polynomial_type_each_xyzw_128// buffer can
+                           //                            be too large cpu/gpu, be cautious
+                           >
     polynomial_list_128_each;
 
 typedef boost::mpl::vector<
@@ -133,8 +120,7 @@ typedef boost::mpl::vector<
 
 typedef boost::mpl::vector<
     //                         polynomial_type_each_xyzw_192
-    polynomial_type_each_xyz_192, polynomial_type_each_xy_192,
-    polynomial_type_each_x_192>
+    polynomial_type_each_xyz_192, polynomial_type_each_xy_192, polynomial_type_each_x_192>
     polynomial_list_192_each;
 
 typedef boost::mpl::vector<
@@ -146,8 +132,7 @@ typedef boost::mpl::vector<
 typedef boost::mpl::vector<
     //   polynomial_type_each_xyzw_256// buffer can be too large cpu/gpu, be
     //   cautious
-    polynomial_type_each_xyz_256, polynomial_type_each_xy_256,
-    polynomial_type_each_x_256>
+    polynomial_type_each_xyz_256, polynomial_type_each_xy_256, polynomial_type_each_x_256>
     polynomial_list_256_each;
 
 typedef boost::mpl::vector<
@@ -157,19 +142,16 @@ typedef boost::mpl::vector<
     polynomial_list_256_combined;
 
 struct test_case {
-
-  template <typename Polynomial> void operator()(Polynomial const &) {
+  template <typename Polynomial>
+  void operator()(Polynomial const&) {
     std::cout.precision(5);
     // GMP polys give by class traits
-    typedef typename vli::polynomial_multiply_type_gmp<Polynomial>::type
-        Polynomial_gmp;
-    typedef typename vli::polynomial_multiply_type_gmp<Polynomial>::type_res
-        Polynomial_gmp_res;
+    typedef typename vli::polynomial_multiply_type_gmp<Polynomial>::type Polynomial_gmp;
+    typedef typename vli::polynomial_multiply_type_gmp<Polynomial>::type_res Polynomial_gmp_res;
     typedef vli::vector<Polynomial_gmp> vector_polynomial_gmp;
     typedef vli::vector<Polynomial_gmp_res> vector_polynomial_gmp_res;
     // VLI poly
-    typedef typename vli::polynomial_multiply_result_type<Polynomial>::type
-        Polynomial_res;
+    typedef typename vli::polynomial_multiply_result_type<Polynomial>::type Polynomial_res;
     typedef vli::vector<Polynomial> vector_polynomial;
     typedef vli::vector<Polynomial_res> vector_polynomial_res;
     // VLI polys
@@ -198,9 +180,7 @@ struct test_case {
 
 #ifdef VLI_USE_GPU
     start = std::chrono::system_clock::now();
-    p2_res =
-        vli::detail::inner_product_gpu_helper<Polynomial>::inner_product_gpu(
-            v1, v2);
+    p2_res = vli::detail::inner_product_gpu_helper<Polynomial>::inner_product_gpu(v1, v2);
     end = std::chrono::system_clock::now();
     std::chrono::duration<double> elapsed_seconds_gpu = end - start;
 #endif
@@ -216,18 +196,14 @@ struct test_case {
     std::cout << " gmp " << elapsed_seconds_gmp.count();
     std::cout.precision(2);
 #ifdef VLI_USE_GPU
-    std::cout << " G vli: "
-              << elapsed_seconds_gmp.count() / elapsed_seconds_gpu.count()
-              << "\n";
+    std::cout << " G vli: " << elapsed_seconds_gmp.count() / elapsed_seconds_gpu.count() << "\n";
 #else
-    std::cout << " G vli: "
-              << elapsed_seconds_gmp.count() / elapsed_seconds_vli.count()
-              << "\n";
+    std::cout << " G vli: " << elapsed_seconds_gmp.count() / elapsed_seconds_vli.count() << "\n";
 #endif
   }
 };
 
-int main(int argc, char *argv[]) {
+int main(int argc, char* argv[]) {
   size_benchmark = atoi(argv[1]);
   boost::mpl::for_each<polynomial_list_128_each>(test_case());
   /*

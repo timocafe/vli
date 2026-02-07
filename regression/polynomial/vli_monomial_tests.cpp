@@ -28,8 +28,9 @@
  */
 
 #define BOOST_TEST_MODULE vli_cpu
-#include <boost/test/unit_test.hpp>
 #include <gmpxx.h>
+
+#include <boost/test/unit_test.hpp>
 
 #include "vli/config.hpp"
 #include "vli/polynomial/monomial.hpp"

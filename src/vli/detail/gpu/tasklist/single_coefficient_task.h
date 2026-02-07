@@ -31,34 +31,31 @@
 #define COEFF_TASK_H
 
 namespace vli {
-   /* \cond I do not need this part in the doc*/
-    namespace detail {
+/* \cond I do not need this part in the doc*/
+namespace detail {
 
-    struct single_coefficient_task {
-        unsigned int step_count; // how many time the coeff wil be calculate
-        unsigned char output_degree_x;
-        unsigned char output_degree_y;
-        unsigned char output_degree_z;
-        unsigned char output_degree_w;
-    };
+struct single_coefficient_task {
+  unsigned int step_count;  // how many time the coeff wil be calculate
+  unsigned char output_degree_x;
+  unsigned char output_degree_y;
+  unsigned char output_degree_z;
+  unsigned char output_degree_w;
+};
 
-    bool inline single_coefficient_task_sort(single_coefficient_task const& i, single_coefficient_task const& j){
-        if (i.step_count != j.step_count)
-           return (i.step_count > j.step_count);
-       
-        if (i.output_degree_w != j.output_degree_w)
-           return (i.output_degree_w < j.output_degree_w);
-       
-        if (i.output_degree_z != j.output_degree_z)
-           return (i.output_degree_z < j.output_degree_z);
-       
-        if (i.output_degree_y != j.output_degree_y)
-           return (i.output_degree_y < j.output_degree_y);
-       
-        return (i.output_degree_x < j.output_degree_x);
-    }
+bool inline single_coefficient_task_sort(single_coefficient_task const& i,
+                                         single_coefficient_task const& j) {
+  if (i.step_count != j.step_count) return (i.step_count > j.step_count);
 
-    } // end namespace detail
-       /* \endcond I do not need this part in the doc*/
-} // end name space vli
+  if (i.output_degree_w != j.output_degree_w) return (i.output_degree_w < j.output_degree_w);
+
+  if (i.output_degree_z != j.output_degree_z) return (i.output_degree_z < j.output_degree_z);
+
+  if (i.output_degree_y != j.output_degree_y) return (i.output_degree_y < j.output_degree_y);
+
+  return (i.output_degree_x < j.output_degree_x);
+}
+
+}  // end namespace detail
+/* \endcond I do not need this part in the doc*/
+}  // namespace vli
 #endif

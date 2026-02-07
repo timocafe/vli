@@ -11,13 +11,13 @@ namespace hp2c {
 typedef mpz_class large_int;
 
 // std out for gmp
-std::ostream &operator<<(std::ostream &o, mpz_class const &mpz);
+std::ostream& operator<<(std::ostream& o, mpz_class const& mpz);
 //
-std::ostream &operator<<(std::ostream &o, mpz_class const &mpz) {
+std::ostream& operator<<(std::ostream& o, mpz_class const& mpz) {
   o << mpz.get_str();
   return o;
 }
 
-} // namespace hp2c
+}  // namespace hp2c
 
-#endif // USE_GMP_INTEGERS_HPP
+#endif  // USE_GMP_INTEGERS_HPP

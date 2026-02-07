@@ -27,6 +27,7 @@
  *DEALINGS IN THE SOFTWARE.
  */
 #include <gmpxx.h>
+
 #include <regression/vli/test_header.hpp>
 
 using namespace vli::test;

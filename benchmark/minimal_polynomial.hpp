@@ -20,7 +20,8 @@ namespace hp2c {
  * A monomial class
  */
 
-template <typename CoeffType> struct monomial {
+template <typename CoeffType>
+struct monomial {
   std::size_t j_exp;
   std::size_t h_exp;
   CoeffType coeff;
@@ -31,12 +32,12 @@ template <typename CoeffType> struct monomial {
   explicit monomial(unsigned int j_exp = 0, unsigned int h_exp = 0)
       : j_exp(j_exp), h_exp(h_exp), coeff(1) {}
 
-  monomial &operator*=(CoeffType const &c) {
+  monomial& operator*=(CoeffType const& c) {
     coeff *= c;
     return *this;
   }
 
-  monomial &operator*=(int c) {
+  monomial& operator*=(int c) {
     coeff *= c;
     return *this;
   }
@@ -48,13 +49,13 @@ template <typename CoeffType> struct monomial {
  * e.g. T = int
  */
 template <typename CoeffType, typename T>
-monomial<CoeffType> operator*(monomial<CoeffType> m, T const &t) {
+monomial<CoeffType> operator*(monomial<CoeffType> m, T const& t) {
   m *= t;
   return m;
 }
 
 template <typename CoeffType, typename T>
-monomial<CoeffType> operator*(T const &t, monomial<CoeffType> const &m) {
+monomial<CoeffType> operator*(T const& t, monomial<CoeffType> const& m) {
   return m * t;
 }
 
@@ -66,25 +67,23 @@ monomial<CoeffType> operator*(T const &t, monomial<CoeffType> const &m) {
  * A polynomial class
  */
 
-template <typename CoeffType, unsigned int Order> class polynomial;
+template <typename CoeffType, unsigned int Order>
+class polynomial;
 
 /**
  * Multiplication of two polynomials
  */
 template <typename CoeffType, unsigned int Order>
-polynomial<CoeffType, 2 * Order>
-operator*(polynomial<CoeffType, Order> const &p1,
-          polynomial<CoeffType, Order> const &p2) {
-  static std::size_t const order_cutoff =
-      polynomial<CoeffType, Order>::order_cutoff;
+polynomial<CoeffType, 2 * Order> operator*(polynomial<CoeffType, Order> const& p1,
+                                           polynomial<CoeffType, Order> const& p2) {
+  static std::size_t const order_cutoff = polynomial<CoeffType, Order>::order_cutoff;
   std::vector<CoeffType> result_coeffs((2 * Order + 1) * (2 * Order + 1));
   for (std::size_t je1 = 0; je1 <= Order; ++je1)
     for (std::size_t he1 = 0; he1 <= Order; ++he1)
       for (std::size_t je2 = 0; je2 <= Order; ++je2)
         for (std::size_t he2 = 0; he2 <= Order; ++he2)
           result_coeffs[(je1 + je2) * (2 * Order + 1) + he1 + he2] +=
-              p1.coeffs[je1 * order_cutoff + he1] *
-              p2.coeffs[je2 * order_cutoff + he2];
+              p1.coeffs[je1 * order_cutoff + he1] * p2.coeffs[je2 * order_cutoff + he2];
   return polynomial<CoeffType, 2 * Order>(result_coeffs);
 }
 
@@ -92,8 +91,8 @@ operator*(polynomial<CoeffType, Order> const &p1,
  * Multiplication of a polynomial with a monomial
  */
 template <typename CoeffType, unsigned int Order, typename T>
-polynomial<CoeffType, Order> operator*(polynomial<CoeffType, Order> const &p,
-                                       monomial<T> const &m) {
+polynomial<CoeffType, Order> operator*(polynomial<CoeffType, Order> const& p,
+                                       monomial<T> const& m) {
   polynomial<CoeffType, Order> r;
   for (std::size_t je = 0; je + m.j_exp <= Order; ++je)
     for (std::size_t he = 0; he + m.h_exp <= Order; ++he)
@@ -101,16 +100,16 @@ polynomial<CoeffType, Order> operator*(polynomial<CoeffType, Order> const &p,
   return r;
 }
 
-template <typename CoeffType, unsigned int Order> class polynomial {
-private:
+template <typename CoeffType, unsigned int Order>
+class polynomial {
+ private:
   std::vector<CoeffType> coeffs;
 
-public:
+ public:
   enum { order_cutoff = Order + 1 };
 
-  friend polynomial<CoeffType, 2 * Order>
-  operator*<>(polynomial<CoeffType, Order> const &,
-              polynomial<CoeffType, Order> const &);
+  friend polynomial<CoeffType, 2 * Order> operator*
+      <>(polynomial<CoeffType, Order> const&, polynomial<CoeffType, Order> const&);
 
   /**
    * Constructor: Creates a polynomial
@@ -123,16 +122,16 @@ public:
   /**
    * Copy constructor
    */
-  polynomial(polynomial const &p) : coeffs(p.coeffs) {}
+  polynomial(polynomial const& p) : coeffs(p.coeffs) {}
 
-  explicit polynomial(std::vector<CoeffType> const &v) : coeffs(v) {
+  explicit polynomial(std::vector<CoeffType> const& v) : coeffs(v) {
     assert(v.size() == order_cutoff * order_cutoff);
   }
 
   /**
    * Assignment operator
    */
-  polynomial &operator=(polynomial p) {
+  polynomial& operator=(polynomial p) {
     swap(*this, p);
     return *this;
   }
@@ -140,31 +139,27 @@ public:
   /**
    * Swap function
    */
-  friend void swap(polynomial &p1, polynomial &p2) {
-    swap(p1.coeffs, p2.coeffs);
-  }
+  friend void swap(polynomial& p1, polynomial& p2) { swap(p1.coeffs, p2.coeffs); }
 
   /**
    * Prints polynomial to ostream o
    */
-  void print(std::ostream &o) const {
+  void print(std::ostream& o) const {
     for (std::size_t je = 0; je < order_cutoff; ++je)
       for (std::size_t he = 0; he < order_cutoff; ++he)
         if (coeffs[je * order_cutoff + he] != CoeffType(0))
-          o << "+" << coeffs[je * order_cutoff + he] << "*J^" << je << "*h^"
-            << he << std::endl;
+          o << "+" << coeffs[je * order_cutoff + he] << "*J^" << je << "*h^" << he << std::endl;
   }
 
   /**
    * Plus assign with a polynomial
    */
-  polynomial &operator+=(polynomial const &p) {
+  polynomial& operator+=(polynomial const& p) {
     typename std::vector<CoeffType>::iterator it = coeffs.begin();
     typename std::vector<CoeffType>::iterator end = coeffs.end();
     typename std::vector<CoeffType>::const_iterator p_it = p.coeffs.begin();
     typename std::vector<CoeffType>::const_iterator p_end = p.coeffs.end();
-    while (it != end && p_it != p_end)
-      *it++ += *p_it++;
+    while (it != end && p_it != p_end) *it++ += *p_it++;
     return *this;
   }
 
@@ -172,7 +167,7 @@ public:
    * Plus assign with a coefficient
    * Adds the coefficient to the 0th order element of the polynomial
    */
-  polynomial &operator+=(CoeffType c) {
+  polynomial& operator+=(CoeffType c) {
     coeffs[0] += c;
     return *this;
   }
@@ -180,7 +175,8 @@ public:
   /**
    * Plus assign with a monomial
    */
-  template <typename T> polynomial &operator+=(monomial<T> const &m) {
+  template <typename T>
+  polynomial& operator+=(monomial<T> const& m) {
     assert(m.j_exp <= Order);
     assert(m.h_exp <= Order);
     coeffs[m.j_exp * order_cutoff + m.h_exp] += m.coeff;
@@ -202,9 +198,9 @@ public:
    * Multiplies assign with coefficient
    * Mutliplies all elements the argument
    */
-  template <typename T> polynomial &operator*=(T const &c) {
-    for (typename std::vector<CoeffType>::iterator it = coeffs.begin();
-         it != coeffs.end(); ++it)
+  template <typename T>
+  polynomial& operator*=(T const& c) {
+    for (typename std::vector<CoeffType>::iterator it = coeffs.begin(); it != coeffs.end(); ++it)
       *it *= c;
     return *this;
   }
@@ -213,11 +209,11 @@ public:
    * Comparison with an CoeffType (0th order)
    */
 
-  bool operator==(CoeffType const &c) const {
+  bool operator==(CoeffType const& c) const {
     if (coeffs[0] == c) {
       bool all_zero = true;
-      for (typename std::vector<CoeffType>::const_iterator it = coeffs.begin();
-           it != coeffs.end(); ++it)
+      for (typename std::vector<CoeffType>::const_iterator it = coeffs.begin(); it != coeffs.end();
+           ++it)
         all_zero = all_zero && (*it == 0);
       return all_zero;
     }
@@ -227,8 +223,7 @@ public:
   /**
    * Access coefficient of monomial J^j_exp*h^h_exp
    */
-  inline CoeffType const &operator()(unsigned int j_exp,
-                                     unsigned int h_exp) const {
+  inline CoeffType const& operator()(unsigned int j_exp, unsigned int h_exp) const {
     assert(j_exp <= Order);
     assert(h_exp <= Order);
     return coeffs[j_exp * order_cutoff + h_exp];
@@ -237,7 +232,7 @@ public:
   /**
    * Access coefficient of monomial J^j_exp*h^h_exp
    */
-  inline CoeffType &operator()(unsigned int j_exp, unsigned int h_exp) {
+  inline CoeffType& operator()(unsigned int j_exp, unsigned int h_exp) {
     assert(j_exp <= Order);
     assert(h_exp <= Order);
     return coeffs[j_exp * order_cutoff + h_exp];
@@ -248,8 +243,7 @@ public:
  * Stream operator
  */
 template <typename CoeffType, unsigned int Order>
-std::ostream &operator<<(std::ostream &o,
-                         polynomial<CoeffType, Order> const &p) {
+std::ostream& operator<<(std::ostream& o, polynomial<CoeffType, Order> const& p) {
   p.print(o);
   return o;
 }
@@ -258,8 +252,8 @@ std::ostream &operator<<(std::ostream &o,
  * Multiplication of a monomial with a polynomial
  */
 template <typename CoeffType, unsigned int Order, typename T>
-polynomial<CoeffType, Order> operator*(monomial<T> const &m,
-                                       polynomial<CoeffType, Order> const &p) {
+polynomial<CoeffType, Order> operator*(monomial<T> const& m,
+                                       polynomial<CoeffType, Order> const& p) {
   return p * m;
 }
 
@@ -267,22 +261,19 @@ polynomial<CoeffType, Order> operator*(monomial<T> const &m,
  * Multiplication of a polynomial with a factor
  */
 template <typename CoeffType, unsigned int Order, typename T>
-polynomial<CoeffType, Order> operator*(polynomial<CoeffType, Order> p,
-                                       T const &c) {
+polynomial<CoeffType, Order> operator*(polynomial<CoeffType, Order> p, T const& c) {
   p *= c;
   return p;
 }
 
 template <typename CoeffType, unsigned int Order, typename T>
-polynomial<CoeffType, Order> operator*(T const &c,
-                                       polynomial<CoeffType, Order> const &p) {
+polynomial<CoeffType, Order> operator*(T const& c, polynomial<CoeffType, Order> const& p) {
   return p * c;
 }
 
 template <typename CoeffType, unsigned int Order>
-polynomial<CoeffType, 2 * Order>
-inner_product(std::vector<polynomial<CoeffType, Order>> const &a,
-              std::vector<polynomial<CoeffType, Order>> const &b) {
+polynomial<CoeffType, 2 * Order> inner_product(std::vector<polynomial<CoeffType, Order>> const& a,
+                                               std::vector<polynomial<CoeffType, Order>> const& b) {
   assert(a.size() == b.size());
 
 #ifdef _OPENMP
@@ -299,16 +290,13 @@ inner_product(std::vector<polynomial<CoeffType, Order>> const &a,
   return result[0];
 #else
   polynomial<CoeffType, 2 * Order> result;
-  typename std::vector<polynomial<CoeffType, Order>>::const_iterator it(
-      a.begin()),
-      it_b(b.begin());
-  while (it != a.end())
-    result += *(it++) * *(it_b++);
+  typename std::vector<polynomial<CoeffType, Order>>::const_iterator it(a.begin()), it_b(b.begin());
+  while (it != a.end()) result += *(it++) * *(it_b++);
 
   return result;
 #endif
 }
 
-} // namespace hp2c
+}  // namespace hp2c
 
-#endif // HP2C__MINIMAL_POLYNOMIAL
+#endif  // HP2C__MINIMAL_POLYNOMIAL

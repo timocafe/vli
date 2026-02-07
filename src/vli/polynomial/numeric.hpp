@@ -41,21 +41,21 @@ namespace vli {
 
 template <typename T>
 bool is_zero(T t) {
-    return t == 0;
+  return t == 0;
 }
 
 template <typename T>
 void negate_inplace(T& t) {
-    t = -t;
+  t = -t;
 }
 
 template <typename T, typename T2, typename T3>
 void multiply_add(T& t, T2 const& t2, T3 const& t3) {
-    t += t2 * t3;
+  t += t2 * t3;
 }
 
 /* \endcond I do not need this part in the doc*/
 
-} // end namespace vli
+}  // end namespace vli
 
-#endif //VLI_POLYNOMIAL_NUMERIC_HPP
+#endif  // VLI_POLYNOMIAL_NUMERIC_HPP

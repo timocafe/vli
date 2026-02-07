@@ -113,11 +113,9 @@ VLI_STATIC_TEST(multiplies_carry_int_negative) {
 
   c[0] = 0x2;
 
-  for (std::size_t i(1); i < integer_type::numwords; ++i)
-    c[i] = 0;
+  for (std::size_t i(1); i < integer_type::numwords; ++i) c[i] = 0;
 
-  c[integer_type::numwords - 1] =
-      std::numeric_limits<integer_type::value_type>::max() - 1;
+  c[integer_type::numwords - 1] = std::numeric_limits<integer_type::value_type>::max() - 1;
   BOOST_CHECK_EQUAL(a, c);
 
   a *= d;
@@ -146,11 +144,9 @@ VLI_STATIC_TEST(multiplies_carry_negative) {
 
   c[0] = 0x2;
 
-  for (std::size_t i(1); i < integer_type::numwords; ++i)
-    c[i] = 0;
+  for (std::size_t i(1); i < integer_type::numwords; ++i) c[i] = 0;
 
-  c[integer_type::numwords - 1] =
-      std::numeric_limits<integer_type::value_type>::max() - 1;
+  c[integer_type::numwords - 1] = std::numeric_limits<integer_type::value_type>::max() - 1;
   BOOST_CHECK_EQUAL(a, c);
 
   a *= d;

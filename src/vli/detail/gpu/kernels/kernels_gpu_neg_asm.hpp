@@ -26,7 +26,7 @@
  *FOR ANY DAMAGES OR OTHER LIABILITY, WHETHER IN CONTRACT, TORT OR OTHERWISE,
  *ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
  *DEALINGS IN THE SOFTWARE.
- 
+
  */
 
 #ifndef KERNELS_GPU_NEG_HPP
@@ -34,29 +34,29 @@
 
 #include "vli/detail/gpu/kernels/kernel_macros.h"
 
-namespace vli{
-    namespace detail{
+namespace vli {
+namespace detail {
 
-    template <std::size_t NumBits>
-    __device__ void negate(boost::uint32_t* x); 
+template <std::size_t NumBits>
+__device__ void negate(boost::uint32_t* x);
 
-    #define negn64_n64_gpu(z, n, unused) \
-        asm( \
-            "not.b32  %0, %0 ; \n\t"                                                        \
-            "not.b32  %1, %1 ; \n\t"                                                        \
-             BOOST_PP_IF(n,"addc.cc.u32 %0, %0, 0; \n\t","add.cc.u32  %0, %0, 1 ; \n\t")  \
-            "addc.cc.u32 %1, %1, 0 ; \n\t" /* x[i+1] += y[i+1] + CB                     */ \
-            :"+r"(x[BOOST_PP_MUL(2,n)]),"+r"(x[BOOST_PP_ADD(BOOST_PP_MUL(2,n),1)])          \
-           ); \
+#define negn64_n64_gpu(z, n, unused)                                                              \
+  asm("not.b32  %0, %0 ; \n\t"                                                                    \
+      "not.b32  %1, %1 ; \n\t" BOOST_PP_IF(                                                       \
+          n, "addc.cc.u32 %0, %0, 0; \n\t",                                                       \
+          "add.cc.u32  %0, %0, 1 ; \n\t") "addc.cc.u32 %1, %1, 0 ; \n\t" /* x[i+1] += y[i+1] + CB \
+                                                                          */                      \
+      : "+r"(x[BOOST_PP_MUL(2, n)]), "+r"(x[BOOST_PP_ADD(BOOST_PP_MUL(2, n), 1)]));
 
-    #define FUNCTION_negate_nbits(z, n, unused) \
-       template<> \
-       inline void negate<(n+2)*64>(unsigned int* x){         \
-           BOOST_PP_REPEAT(BOOST_PP_ADD(n,2), negn64_n64_gpu , ~) \
-    }  \
+#define FUNCTION_negate_nbits(z, n, unused)                \
+  template <>                                              \
+  inline void negate<(n + 2) * 64>(unsigned int* x) {      \
+    BOOST_PP_REPEAT(BOOST_PP_ADD(n, 2), negn64_n64_gpu, ~) \
+  }
 
-    BOOST_PP_REPEAT(7, FUNCTION_negate_nbits, ~)
-    #undef FUNCTION_negate_nbits
-    #undef negn64_n64_gpu
-}}
+BOOST_PP_REPEAT(7, FUNCTION_negate_nbits, ~)
+#undef FUNCTION_negate_nbits
+#undef negn64_n64_gpu
+}  // namespace detail
+}  // namespace vli
 #endif

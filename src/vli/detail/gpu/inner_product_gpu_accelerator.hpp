@@ -31,147 +31,169 @@
 
 #ifndef INNER_PRODUCT_GPU_BOOSTER_HPP
 #define INNER_PRODUCT_GPU_BOOSTER_HPP
+#include <boost/utility/enable_if.hpp>
 #include <iostream>
 #include <vector>
-#include <boost/utility/enable_if.hpp>
 
 #ifdef _OPENMP
 #include <omp.h>
 #endif
 
 #include "vli/detail/gpu/detail/gpu_error_message.h"
-
-#include "vli/detail/kernels_gpu.h"
 #include "vli/detail/gpu/detail/variables_gpu.h"
+#include "vli/detail/kernels_gpu.h"
 
-namespace vli
-{
+namespace vli {
 /* \cond I do not need this part in the doc*/
-    // a lot of forward declaration
-    template <class Coeff, class MaxOrder, class Var0, class Var1, class Var2, class Var3>
-    class polynomial;
+// a lot of forward declaration
+template <class Coeff, class MaxOrder, class Var0, class Var1, class Var2, class Var3>
+class polynomial;
 
-    template <class polynomial>
-    class vector;
+template <class polynomial>
+class vector;
 
-    template <class vector>
-    struct inner_product_result_type;
+template <class vector>
+struct inner_product_result_type;
 
-    template <class Coeff, class MaxOrder, class Var0, class Var1, class Var2, class Var3>
-    struct inner_product_result_type< vector<polynomial<Coeff,MaxOrder,Var0,Var1,Var2,Var3> > >;
+template <class Coeff, class MaxOrder, class Var0, class Var1, class Var2, class Var3>
+struct inner_product_result_type<vector<polynomial<Coeff, MaxOrder, Var0, Var1, Var2, Var3> > >;
 
-    namespace detail {
+namespace detail {
 
-        // this class helper distinguishes keep_order and max_order polynomial by template specialization
-       // template <class Coeff, class MaxOrder, class Var0, class Var1, class Var2, class Var3>
-        template <class polynomial>
-        struct inner_product_gpu_helper{
-        };
+// this class helper distinguishes keep_order and max_order polynomial by template specialization
+// template <class Coeff, class MaxOrder, class Var0, class Var1, class Var2, class Var3>
+template <class polynomial>
+struct inner_product_gpu_helper {};
 
-        template <class Coeff,  int  Order, class Var0, class Var1, class Var2, class Var3>
-        struct inner_product_gpu_helper<polynomial<Coeff, max_order_each<Order>, Var0, Var1, Var2, Var3> >{
-            static inline typename inner_product_result_type<vector<polynomial<Coeff,max_order_each<Order>, Var0, Var1, Var2, Var3> > >::type /* return type ~~'*/
-            inner_product_gpu(
-                 vector<polynomial<Coeff,max_order_each<Order>, Var0, Var1, Var2, Var3> > const& v1,
-                 vector<polynomial<Coeff,max_order_each<Order>, Var0, Var1, Var2, Var3> > const& v2
-            ) {
-            assert(v1.size() == v2.size());
-            std::size_t size_v = v1.size();
+template <class Coeff, int Order, class Var0, class Var1, class Var2, class Var3>
+struct inner_product_gpu_helper<polynomial<Coeff, max_order_each<Order>, Var0, Var1, Var2, Var3> > {
+  static inline typename inner_product_result_type<vector<polynomial<
+      Coeff, max_order_each<Order>, Var0, Var1, Var2, Var3> > >::type /* return type ~~'*/
+  inner_product_gpu(
+      vector<polynomial<Coeff, max_order_each<Order>, Var0, Var1, Var2, Var3> > const& v1,
+      vector<polynomial<Coeff, max_order_each<Order>, Var0, Var1, Var2, Var3> > const& v2) {
+    assert(v1.size() == v2.size());
+    std::size_t size_v = v1.size();
 
-            #ifdef _OPENMP
-                std::vector<typename inner_product_result_type<vector<polynomial<Coeff, max_order_each<Order>, Var0, Var1, Var2, Var3> > >::type > res(omp_get_max_threads());
-            #else
-                typename inner_product_result_type<vector<polynomial<Coeff,max_order_each<Order>, Var0, Var1, Var2, Var3> > >::type res;
-            #endif
+#ifdef _OPENMP
+    std::vector<typename inner_product_result_type<
+        vector<polynomial<Coeff, max_order_each<Order>, Var0, Var1, Var2, Var3> > >::type>
+        res(omp_get_max_threads());
+#else
+    typename inner_product_result_type<
+        vector<polynomial<Coeff, max_order_each<Order>, Var0, Var1, Var2, Var3> > >::type res;
+#endif
 
-            typename inner_product_result_type<vector<polynomial<Coeff, max_order_each<Order>, Var0, Var1, Var2, Var3> > >::type poly;
+    typename inner_product_result_type<
+        vector<polynomial<Coeff, max_order_each<Order>, Var0, Var1, Var2, Var3> > >::type poly;
 
-            std::size_t split = static_cast<std::size_t>(VLI_SPLIT_PARAM*v1.size());
-            vli::detail::gpu_inner_product_vector<Coeff::numbits, max_order_each<Order>, num_of_variables_helper<Var0, Var1, Var2, Var3>::value >(split, &v1[0](0,0)[0], &v2[0](0,0)[0]);
+    std::size_t split = static_cast<std::size_t>(VLI_SPLIT_PARAM * v1.size());
+    vli::detail::gpu_inner_product_vector<Coeff::numbits, max_order_each<Order>,
+                                          num_of_variables_helper<Var0, Var1, Var2, Var3>::value>(
+        split, &v1[0](0, 0)[0], &v2[0](0, 0)[0]);
 
-            #pragma omp parallel for schedule(dynamic)
-            for(std::size_t i=split ; i < size_v ; ++i){
-                #ifdef _OPENMP
-                   res[omp_get_thread_num()] += v1[i]*v2[i]; //local reduction specific for every thread
-                #else
-                   res += v1[i]*v2[i];
-                #endif
-            }
+#pragma omp parallel for schedule(dynamic)
+    for (std::size_t i = split; i < size_v; ++i) {
+#ifdef _OPENMP
+      res[omp_get_thread_num()] += v1[i] * v2[i];  // local reduction specific for every thread
+#else
+      res += v1[i] * v2[i];
+#endif
+    }
 
-            #ifdef _OPENMP //final omp reduction
-            for(int i=1; i < omp_get_max_threads(); ++i)
-                res[0]+=res[i];
-            #endif
+#ifdef _OPENMP  // final omp reduction
+    for (int i = 1; i < omp_get_max_threads(); ++i) res[0] += res[i];
+#endif
 
-            gpu::cu_check_error(cudaMemcpy((void*)&poly(0,0),(void*)gpu_get_polynomial(),
-                               2*Coeff::numwords*result_stride<0,num_of_variables_helper<Var0, Var1, Var2, Var3>::value, max_order_each<Order>::value>::value
-                                                *result_stride<1,num_of_variables_helper<Var0, Var1, Var2, Var3>::value, max_order_each<Order>::value>::value
-                                                *result_stride<2,num_of_variables_helper<Var0, Var1, Var2, Var3>::value, max_order_each<Order>::value>::value
-                                                *result_stride<3,num_of_variables_helper<Var0, Var1, Var2, Var3>::value, max_order_each<Order>::value>::value
-                                                *sizeof(long),cudaMemcpyDeviceToHost),__FILE__,__LINE__);// this thing synchronizes
+    gpu::cu_check_error(
+        cudaMemcpy((void*)&poly(0, 0), (void*)gpu_get_polynomial(),
+                   2 * Coeff::numwords *
+                       result_stride<0, num_of_variables_helper<Var0, Var1, Var2, Var3>::value,
+                                     max_order_each<Order>::value>::value *
+                       result_stride<1, num_of_variables_helper<Var0, Var1, Var2, Var3>::value,
+                                     max_order_each<Order>::value>::value *
+                       result_stride<2, num_of_variables_helper<Var0, Var1, Var2, Var3>::value,
+                                     max_order_each<Order>::value>::value *
+                       result_stride<3, num_of_variables_helper<Var0, Var1, Var2, Var3>::value,
+                                     max_order_each<Order>::value>::value *
+                       sizeof(long),
+                   cudaMemcpyDeviceToHost),
+        __FILE__, __LINE__);  // this thing synchronizes
 
-            #ifdef _OPENMP
-                res[0] += poly;
-                return res[0];
-            #else
-                res += poly;
-                return res;
-            #endif
-            } // end function
-        }; // end specialization class helper
+#ifdef _OPENMP
+    res[0] += poly;
+    return res[0];
+#else
+    res += poly;
+    return res;
+#endif
+  }  // end function
+};  // end specialization class helper
 
-        template <class Coeff, int Order, class Var0, class Var1, class Var2, class Var3>
-        struct inner_product_gpu_helper<polynomial<Coeff, max_order_combined<Order>, Var0, Var1, Var2, Var3> >{
-        static inline typename inner_product_result_type<vector<polynomial<Coeff,max_order_combined<Order>,Var0,Var1,Var2,Var3> > >::type
-            inner_product_gpu(
-                 vector<polynomial<Coeff,max_order_combined<Order>,Var0,Var1,Var2,Var3> > const& v1,
-                 vector<polynomial<Coeff,max_order_combined<Order>,Var0,Var1,Var2,Var3> > const& v2
-            ) {
-                assert(v1.size() == v2.size());
-                std::size_t size_v = v1.size();
+template <class Coeff, int Order, class Var0, class Var1, class Var2, class Var3>
+struct inner_product_gpu_helper<
+    polynomial<Coeff, max_order_combined<Order>, Var0, Var1, Var2, Var3> > {
+  static inline typename inner_product_result_type<
+      vector<polynomial<Coeff, max_order_combined<Order>, Var0, Var1, Var2, Var3> > >::type
+  inner_product_gpu(
+      vector<polynomial<Coeff, max_order_combined<Order>, Var0, Var1, Var2, Var3> > const& v1,
+      vector<polynomial<Coeff, max_order_combined<Order>, Var0, Var1, Var2, Var3> > const& v2) {
+    assert(v1.size() == v2.size());
+    std::size_t size_v = v1.size();
 
-                #ifdef _OPENMP
-                    std::vector<typename inner_product_result_type<vector<polynomial<Coeff, max_order_combined<Order>, Var0, Var1, Var2, Var3> > >::type > res(omp_get_max_threads());
-                #else
-                    typename inner_product_result_type<vector<polynomial<Coeff, max_order_combined<Order>, Var0, Var1, Var2, Var3> > >::type res;
-                #endif
+#ifdef _OPENMP
+    std::vector<typename inner_product_result_type<
+        vector<polynomial<Coeff, max_order_combined<Order>, Var0, Var1, Var2, Var3> > >::type>
+        res(omp_get_max_threads());
+#else
+    typename inner_product_result_type<
+        vector<polynomial<Coeff, max_order_combined<Order>, Var0, Var1, Var2, Var3> > >::type res;
+#endif
 
-                typename inner_product_result_type<vector<polynomial<Coeff, max_order_combined<Order>, Var0, Var1, Var2, Var3> > >::type poly;
+    typename inner_product_result_type<
+        vector<polynomial<Coeff, max_order_combined<Order>, Var0, Var1, Var2, Var3> > >::type poly;
 
-                std::size_t split = static_cast<std::size_t>(VLI_SPLIT_PARAM*v1.size());
-                vli::detail::gpu_inner_product_vector<Coeff::numbits, max_order_combined<Order>, num_of_variables_helper<Var0, Var1, Var2, Var3>::value >(split, &v1[0](0,0)[0], &v2[0](0,0)[0]);
+    std::size_t split = static_cast<std::size_t>(VLI_SPLIT_PARAM * v1.size());
+    vli::detail::gpu_inner_product_vector<Coeff::numbits, max_order_combined<Order>,
+                                          num_of_variables_helper<Var0, Var1, Var2, Var3>::value>(
+        split, &v1[0](0, 0)[0], &v2[0](0, 0)[0]);
 
-                #pragma omp parallel for schedule(dynamic)
-                for(std::size_t i=split ; i < size_v ; ++i){
-                    #ifdef _OPENMP
-                       res[omp_get_thread_num()] += v1[i]*v2[i]; //local reduction specific for every thread
-                    #else
-                       res += v1[i]*v2[i];
-                    #endif
-                }
+#pragma omp parallel for schedule(dynamic)
+    for (std::size_t i = split; i < size_v; ++i) {
+#ifdef _OPENMP
+      res[omp_get_thread_num()] += v1[i] * v2[i];  // local reduction specific for every thread
+#else
+      res += v1[i] * v2[i];
+#endif
+    }
 
-                #ifdef _OPENMP //final omp reduction
-                for(int i=1; i < omp_get_max_threads(); ++i)
-                    res[0]+=res[i];
-                #endif
+#ifdef _OPENMP  // final omp reduction
+    for (int i = 1; i < omp_get_max_threads(); ++i) res[0] += res[i];
+#endif
 
-                gpu::cu_check_error(cudaMemcpy((void*)&poly(0,0),(void*)gpu_get_polynomial(),
-                                                2*Coeff::numwords*max_order_combined_helpers::size<num_of_variables_helper<Var0,Var1,Var2,Var3 >::value+1, 2*Order>::value
-                                                *sizeof(long),cudaMemcpyDeviceToHost),__FILE__,__LINE__);// this thing synchronizes
+    gpu::cu_check_error(
+        cudaMemcpy(
+            (void*)&poly(0, 0), (void*)gpu_get_polynomial(),
+            2 * Coeff::numwords *
+                max_order_combined_helpers::size<
+                    num_of_variables_helper<Var0, Var1, Var2, Var3>::value + 1, 2 * Order>::value *
+                sizeof(long),
+            cudaMemcpyDeviceToHost),
+        __FILE__, __LINE__);  // this thing synchronizes
 
-                #ifdef _OPENMP
-                    res[0] += poly;
-                    return res[0];
-                #else
-                    res += poly;
-                    return res;
-                #endif
-            }
-        };
+#ifdef _OPENMP
+    res[0] += poly;
+    return res[0];
+#else
+    res += poly;
+    return res;
+#endif
+  }
+};
 
 /* \endcond I do not need this part in the doc*/
 
-    } // end namespace detail
-} // end namespace vli
+}  // end namespace detail
+}  // end namespace vli
 
-#endif //INNER_PRODUCT_GPU_BOOSTER_HPP
+#endif  // INNER_PRODUCT_GPU_BOOSTER_HPP

@@ -37,7 +37,7 @@ VLI_STATIC_TEST(divide_by_zero) {
   bool ok = false;
   try {
     a %= b;
-  } catch (vli::integer_division_by_zero_error &e) {
+  } catch (vli::integer_division_by_zero_error& e) {
     ok = true;
   }
   BOOST_CHECK_EQUAL(ok, true);

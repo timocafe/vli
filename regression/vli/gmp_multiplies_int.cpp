@@ -28,6 +28,7 @@
  */
 
 #include <gmpxx.h>
+
 #include <regression/vli/test_header.hpp>
 
 using namespace vli::test;
@@ -35,7 +36,7 @@ using namespace vli::test;
 VLI_FUZZABLE_TEST(gmp_multiplies_positive_positive_int) {
   integer_type a;
   int b;
-  init(a, overflow_safe); // TODO is this safe enough?
+  init(a, overflow_safe);  // TODO is this safe enough?
   init(b);
 
   mpz_class agmp(a);
@@ -49,7 +50,7 @@ VLI_FUZZABLE_TEST(gmp_multiplies_positive_positive_int) {
 VLI_FUZZABLE_TEST(gmp_multiplies_positive_negative_int) {
   integer_type a;
   int b;
-  init(a, overflow_safe); // TODO is this safe enough?
+  init(a, overflow_safe);  // TODO is this safe enough?
   init(b);
 
   b = -b;
@@ -65,7 +66,7 @@ VLI_FUZZABLE_TEST(gmp_multiplies_positive_negative_int) {
 VLI_FUZZABLE_TEST(gmp_multiplies_negative_positive_int) {
   integer_type a;
   int b;
-  init(a, overflow_safe); // TODO is this safe enough?
+  init(a, overflow_safe);  // TODO is this safe enough?
   init(b);
 
   negate_inplace(a);
@@ -81,7 +82,7 @@ VLI_FUZZABLE_TEST(gmp_multiplies_negative_positive_int) {
 VLI_FUZZABLE_TEST(gmp_multiplies_negative_negative_int) {
   integer_type a;
   int b;
-  init(a, overflow_safe); // TODO is this safe enough?
+  init(a, overflow_safe);  // TODO is this safe enough?
   init(b);
 
   b = -b;
@@ -98,7 +99,7 @@ VLI_FUZZABLE_TEST(gmp_multiplies_negative_negative_int) {
 VLI_FUZZABLE_TEST(gmp_multiplies_assign_positive_positive_int) {
   integer_type a;
   int b;
-  init(a, overflow_safe); // TODO is this safe enough?
+  init(a, overflow_safe);  // TODO is this safe enough?
   init(b);
 
   mpz_class agmp(a);
@@ -112,7 +113,7 @@ VLI_FUZZABLE_TEST(gmp_multiplies_assign_positive_positive_int) {
 VLI_FUZZABLE_TEST(gmp_multiplies_assign_negative_positive_int) {
   integer_type a;
   int b;
-  init(a, overflow_safe); // TODO is this safe enough?
+  init(a, overflow_safe);  // TODO is this safe enough?
   init(b);
 
   negate_inplace(a);
@@ -128,7 +129,7 @@ VLI_FUZZABLE_TEST(gmp_multiplies_assign_negative_positive_int) {
 VLI_FUZZABLE_TEST(gmp_multiplies_assign_positive_negative_int) {
   integer_type a;
   int b;
-  init(a, overflow_safe); // TODO is this safe enough?
+  init(a, overflow_safe);  // TODO is this safe enough?
   init(b);
   b = -b;
 
@@ -143,7 +144,7 @@ VLI_FUZZABLE_TEST(gmp_multiplies_assign_positive_negative_int) {
 VLI_FUZZABLE_TEST(gmp_multiplies_assign_negative_negative_int) {
   integer_type a;
   int b;
-  init(a, overflow_safe); // TODO is this safe enough?
+  init(a, overflow_safe);  // TODO is this safe enough?
   init(b);
   negate_inplace(a);
   b = -b;

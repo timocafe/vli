@@ -30,7 +30,7 @@
 #ifndef vli_polynomial_h
 #define vli_polynomial_h
 
-#include "vli/polynomial/polynomial.hpp"
 #include "vli/polynomial/monomial.hpp"
+#include "vli/polynomial/polynomial.hpp"
 
 #endif

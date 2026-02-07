@@ -41,7 +41,7 @@ VLI_STATIC_TEST(pointer_range_overflow) {
 
   BOOST_CHECK_EQUAL(b, a - integer_type(1));
 
-  integer_type *c = new integer_type[3];
+  integer_type* c = new integer_type[3];
   c[0] = integer_type(0);
   c[1] = a;
   c[2] = integer_type(0);
