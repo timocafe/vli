@@ -149,7 +149,12 @@ add_subdirectory( src/vli/ )
 ########################################################################
 if(VLI_MAIN)
     add_subdirectory(main/)
-  # add_subdirectory(benchmark/)
+endif()
+
+option(VLI_COMPILE_BENCHMARK "Build the benchmark executables" OFF)
+
+if(VLI_COMPILE_BENCHMARK)
+    add_subdirectory(benchmark/)
 endif()
 
 ########################################################################

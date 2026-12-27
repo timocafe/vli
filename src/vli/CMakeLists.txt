@@ -16,9 +16,7 @@ configure_file (
 #
 ########################################################################
 
-add_library(vli 
-            detail/cpu/kernels_cpu_operations.cpp
-      )
+add_library(vli INTERFACE)
 
 ########################################################################
 #
