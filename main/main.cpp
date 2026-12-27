@@ -1,25 +1,21 @@
 /* \cond I do not need this part in the doc*/
 
-#include "vli/integer.hpp"
 #include <iostream>
 
-int main(int argc, char *argv[]) {
-  size_t a[120];
-  size_t b[120];
+#include "vli/integer.hpp"
 
-  for (int i = 0; i < 120; ++i) {
-    a[i] = -1;
-    b[i] = 0;
-  }
+int main(int argc, char* argv[]) {
+  // Test basic VLI addition
+  vli::integer<256> a(100);
+  vli::integer<256> b(42);
 
-  b[0] = 1;
+  vli::integer<256> c = a + b;
 
-  asm volatile("addq  %1 , %0 ; \n\t" : "+&r"(a[0]) : "rm"(b[0]));
-  for (int i = 1; i < 120; ++i)
-    asm volatile("adcq  %1 , %0 ; \n\t" : "+r"(a[i]) : "rm"(b[i]));
+  std::cout << "a = " << a << std::endl;
+  std::cout << "b = " << b << std::endl;
+  std::cout << "a + b = " << c << std::endl;
 
-  for (int i = 0; i < 120; ++i)
-    std::cout << a[i] << std::endl;
+  return 0;
 }
 
 /* \endcond I do not need this part in the doc*/

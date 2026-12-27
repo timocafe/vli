@@ -1,8 +1,8 @@
 /*
- *Very Large Integer Library, License - Version 1.0 - May 3rd, 2012
- *
+ *Very Large Integer Library, License - Version 1.1 - 2026
  *Timothee Ewart - University of Geneva,
  *Andreas Hehn - Swiss Federal Institute of technology Zurich.
+ *
  *
  *Permission is hereby granted, free of charge, to any person or organization
  *obtaining a copy of the software and accompanying documentation covered by
@@ -34,22 +34,31 @@ VLI_STATIC_TEST(constructors_test) {
   integer_type a;
   integer_type b(0);
 
-  BOOST_CHECK_EQUAL(a, b);
+  EXPECT_EQ(a, b);
+
+  integer_type negative(-1);
+  for (integer_type::size_type i = 0; i < integer_type::numwords; ++i)
+    EXPECT_EQ(negative[i], std::numeric_limits<integer_type::value_type>::max());
+
+  integer_type positive(42);
+  EXPECT_EQ(positive[0], integer_type::value_type(42));
+  for (integer_type::size_type i = 1; i < integer_type::numwords; ++i)
+    EXPECT_EQ(positive[i], integer_type::value_type(0));
 }
 
 VLI_FUZZABLE_TEST(copy_constructor_and_assignment) {
   integer_type a;
   init(a);
   integer_type b(a);
-  BOOST_CHECK_EQUAL(a, b);
+  EXPECT_EQ(a, b);
 
   integer_type c;
   init(c);
 
   c = b;
-  BOOST_CHECK_EQUAL(c, b);
+  EXPECT_EQ(c, b);
 
   // Check if c stays the same if we change b
   b[1] = b[1] + 1;
-  BOOST_CHECK_EQUAL(c == b, false);
+  EXPECT_EQ(c == b, false);
 }

@@ -1,8 +1,8 @@
 /*
- *Very Large Integer Library, License - Version 1.0 - May 3rd, 2012
- *
+ *Very Large Integer Library, License - Version 1.1 - 2026
  *Timothee Ewart - University of Geneva,
  *Andreas Hehn - Swiss Federal Institute of technology Zurich.
+ *
  *Maxim Milakov - NVIDIA Corporation
  *
  *Permission is hereby granted, free of charge, to any person or organization
@@ -26,7 +26,7 @@
  *FOR ANY DAMAGES OR OTHER LIABILITY, WHETHER IN CONTRACT, TORT OR OTHERWISE,
  *ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
  *DEALINGS IN THE SOFTWARE.
- 
+
  */
 
 #ifndef KERNELS_GPU_ADD_HPP
@@ -34,42 +34,41 @@
 
 #include "vli/detail/gpu/kernels/kernel_macros.h"
 
-namespace vli{
-    namespace detail{
+namespace vli {
+namespace detail {
 
-    /* this version 60 more ptx lines, so boost pp  
-     *  
-     * asm( "add.cc.u32   %0 , %0 , %1 ; \n\t" : "+r"(x[0]):"r"(y[0])); 
-     * #pragma unroll
-     * for(int i=1; i < 11; ++i)
-     *     asm( "addc.cc.u32  %0 , %0 , %1 ; \n\t" : "+r"(x[i]):"r"(y[i])); 
-     *
-     */
-    template <std::size_t NumBits>
-    __device__ void add(boost::uint32_t* x, boost::uint32_t const* y); 
+/* this version 60 more ptx lines, so boost pp
+ *
+ * asm( "add.cc.u32   %0 , %0 , %1 ; \n\t" : "+r"(x[0]):"r"(y[0]));
+ * #pragma unroll
+ * for(int i=1; i < 11; ++i)
+ *     asm( "addc.cc.u32  %0 , %0 , %1 ; \n\t" : "+r"(x[i]):"r"(y[i]));
+ *
+ */
+template <std::size_t NumBits>
+__device__ void add(boost::uint32_t* x, boost::uint32_t const* y);
 
-    #define addn128_n128_gpu(w, n, unused) \
-        asm( \
-             BOOST_PP_IF(n,"addc.cc.u32 %0, %0, %4; \n\t","add.cc.u32  %0, %0, %4 ; \n\t") /* n=0 no CB,  n!=0, second pass needs CB */ \
-            "addc.cc.u32 %1, %1, %5 ; \n\t" /* x[1] += y[1] + CB                                                                     */ \
-            "addc.cc.u32 %2, %2, %6 ; \n\t" /* x[2] += y[2] + CB                                                                     */ \
-            "addc.cc.u32 %3, %3, %7 ; \n\t" /* x[3] += y[3] + CB                                                                     */ \
-            :"+r"(x[I(0,n)]),"+r"(x[I(1,n)]),"+r"(x[I(2,n)]),"+r"(x[I(3,n)])                                                            \
-            :"r"(y[I(0,n)]),"r"(y[I(1,n)]),"r"(y[I(2,n)]),"r"(y[I(3,n)])                                                                \
-           ); \
+#define addn128_n128_gpu(w, n, unused)                                                          \
+  asm(BOOST_PP_IF(n, "addc.cc.u32 %0, %0, %4; \n\t",                                            \
+                  "add.cc.u32  %0, %0, %4 ; \n\t") /* n=0 no CB,  n!=0, second pass needs CB */ \
+      "addc.cc.u32 %1, %1, %5 ; \n\t"              /* x[1] += y[1] + CB              */         \
+      "addc.cc.u32 %2, %2, %6 ; \n\t"              /* x[2] += y[2] + CB              */         \
+      "addc.cc.u32 %3, %3, %7 ; \n\t"              /* x[3] += y[3] + CB              */         \
+      : "+r"(x[I(0, n)]), "+r"(x[I(1, n)]), "+r"(x[I(2, n)]), "+r"(x[I(3, n)])                  \
+      : "r"(y[I(0, n)]), "r"(y[I(1, n)]), "r"(y[I(2, n)]), "r"(y[I(3, n)]));
 
-    #define FUNCTION_add_nbits_nbits(z, n, unused) \
-        template<> \
-        void add<(n+2)*128>(boost::uint32_t* x,boost::uint32_t const* y){ \
-           BOOST_PP_REPEAT(BOOST_PP_ADD(n,2), addn128_n128_gpu, ~)                                                        \
-        }; \
+#define FUNCTION_add_nbits_nbits(z, n, unused)                            \
+  template <>                                                             \
+  void add<(n + 2) * 128>(boost::uint32_t* x, boost::uint32_t const* y) { \
+    BOOST_PP_REPEAT(BOOST_PP_ADD(n, 2), addn128_n128_gpu, ~)              \
+  };
 
-    BOOST_PP_REPEAT(3, FUNCTION_add_nbits_nbits, ~)
+BOOST_PP_REPEAT(3, FUNCTION_add_nbits_nbits, ~)
 
-    #undef FUNCTION_add_nbits_nbits 
-    #undef add_m128_n128_gpu
+#undef FUNCTION_add_nbits_nbits
+#undef add_m128_n128_gpu
 
-    }
-}
+}  // namespace detail
+}  // namespace vli
 
 #endif

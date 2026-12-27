@@ -1,8 +1,8 @@
 /*
- *Very Large Integer Library, License - Version 1.0 - May 3rd, 2012
- *
+ *Very Large Integer Library, License - Version 1.1 - 2026
  *Timothee Ewart - University of Geneva,
  *Andreas Hehn - Swiss Federal Institute of technology Zurich.
+ *
  *
  *Permission is hereby granted, free of charge, to any person or organization
  *obtaining a copy of the software and accompanying documentation covered by
@@ -28,6 +28,7 @@
  */
 
 #include <gmpxx.h>
+
 #include <regression/vli/test_header.hpp>
 
 using namespace vli::test;
@@ -51,7 +52,7 @@ VLI_FUZZABLE_TEST(gmp_multiplies_negative) {
   integer_type d = a * b;
   mpz_class dgmp = agmp * (-bgmp);
 
-  BOOST_CHECK_EQUAL(cr, c);
-  BOOST_CHECK_EQUAL(mpz_class(c), cgmp);
-  BOOST_CHECK_EQUAL(mpz_class(d), dgmp);
+  EXPECT_EQ(cr, c);
+  EXPECT_EQ(mpz_class(c), cgmp);
+  EXPECT_EQ(mpz_class(d), dgmp);
 }

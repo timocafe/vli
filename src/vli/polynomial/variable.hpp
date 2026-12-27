@@ -1,7 +1,8 @@
 /*
- *Very Large Integer Library, License - Version 1.0 - May 3rd, 2012
- *
+ *Very Large Integer Library, License - Version 1.1 - 2026
+ *Timothee Ewart - University of Geneva,
  *Andreas Hehn - Swiss Federal Institute of technology Zurich.
+ *
  *
  *Permission is hereby granted, free of charge, to any person or organization
  *obtaining a copy of the software and accompanying documentation covered by
@@ -26,10 +27,8 @@
  *DEALINGS IN THE SOFTWARE.
  */
 
-
 #ifndef VLI_POLYNOMIAL_VARIABLE_HPP
 #define VLI_POLYNOMIAL_VARIABLE_HPP
-#include <boost/mpl/char.hpp>
 
 namespace vli {
 
@@ -39,36 +38,34 @@ namespace vli {
         This class just encapsulates the char of the variables of the polynomials
 */
 template <char X>
-class var
-: public boost::mpl::char_<X> {
+class var {
+ public:
+  static char const value = X;
 };
 
 /*! \cond */
-class no_variable {
-};
+class no_variable {};
 /*! \endcond */
 
-    
 /*! \class max_order_each
      \brief This class models a dense polynomial
-     
+
      This class just encapsulates the order of the polynomials
 */
 template <int Order>
 struct max_order_each {
-    static unsigned int const value = Order;
+  static unsigned int const value = Order;
 };
 
 /*! \class max_order_combined
     \brief This class models a triangualar polynomial
- 
+
      This class just encapsulates the order of the polynomials
 */
 template <int Order>
 struct max_order_combined {
-    static unsigned int const value = Order;
+  static unsigned int const value = Order;
 };
 
-
-} // end namespace vli
-#endif //VLI_POLYNOMIAL_VARIABLE_HPP
+}  // end namespace vli
+#endif  // VLI_POLYNOMIAL_VARIABLE_HPP

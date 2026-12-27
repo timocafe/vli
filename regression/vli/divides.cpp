@@ -1,8 +1,8 @@
 /*
- *Very Large Integer Library, License - Version 1.0 - May 3rd, 2012
- *
+ *Very Large Integer Library, License - Version 1.1 - 2026
  *Timothee Ewart - University of Geneva,
  *Andreas Hehn - Swiss Federal Institute of technology Zurich.
+ *
  *
  *Permission is hereby granted, free of charge, to any person or organization
  *obtaining a copy of the software and accompanying documentation covered by
@@ -39,10 +39,10 @@ VLI_STATIC_TEST(divide_by_zero) {
 
   try {
     a /= b;
-  } catch (vli::integer_division_by_zero_error &e) {
+  } catch (vli::integer_division_by_zero_error& e) {
     ok = true;
   }
-  BOOST_CHECK_EQUAL(ok, true);
+  EXPECT_EQ(ok, true);
 }
 
 VLI_FUZZABLE_TEST(multiply_divide) {
@@ -57,8 +57,8 @@ VLI_FUZZABLE_TEST(multiply_divide) {
 
   a *= b;
 
-  BOOST_CHECK_EQUAL(a <= c, true);
-  BOOST_CHECK_EQUAL(a > c - b, true);
+  EXPECT_EQ(a <= c, true);
+  EXPECT_EQ(a > c - b, true);
 }
 
 VLI_FUZZABLE_TEST(divide_assign_divide_equivalence) {
@@ -72,8 +72,8 @@ VLI_FUZZABLE_TEST(divide_assign_divide_equivalence) {
 
   integer_type ab = a / b;
   a /= b;
-  BOOST_CHECK_EQUAL(a, ab);
+  EXPECT_EQ(a, ab);
 
   // Check that b hasn't changed
-  BOOST_CHECK_EQUAL(b, b_orig);
+  EXPECT_EQ(b, b_orig);
 }

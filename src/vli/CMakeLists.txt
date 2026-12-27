@@ -16,9 +16,10 @@ configure_file (
 #
 ########################################################################
 
-add_library(vli 
-            detail/cpu/kernels_cpu_operations.cpp
-      )
+add_library(vli INTERFACE)
+target_include_directories(vli INTERFACE
+                           $<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}/src>
+                           $<INSTALL_INTERFACE:include>)
 
 ########################################################################
 #

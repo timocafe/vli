@@ -1,8 +1,8 @@
 /*
- *Very Large Integer Library, License - Version 1.0 - May 3rd, 2012
- *
+ *Very Large Integer Library, License - Version 1.1 - 2026
  *Timothee Ewart - University of Geneva,
  *Andreas Hehn - Swiss Federal Institute of technology Zurich.
+ *
  *
  *Permission is hereby granted, free of charge, to any person or organization
  *obtaining a copy of the software and accompanying documentation covered by
@@ -28,6 +28,7 @@
  */
 
 #include <gmpxx.h>
+
 #include <regression/vli/test_header.hpp>
 
 using namespace vli::test;
@@ -45,9 +46,9 @@ VLI_FUZZABLE_TEST(gmp_extending_multiplie_add) {
   multiply_add(c, a, b);
   cgmp += agmp * bgmp;
 
-  BOOST_CHECK_EQUAL(mpz_class(a), agmp);
-  BOOST_CHECK_EQUAL(mpz_class(b), bgmp);
-  BOOST_CHECK_EQUAL(mpz_class(c), cgmp);
+  EXPECT_EQ(mpz_class(a), agmp);
+  EXPECT_EQ(mpz_class(b), bgmp);
+  EXPECT_EQ(mpz_class(c), cgmp);
 }
 
 VLI_FUZZABLE_TEST(gmp_extending_multiplie_add_negative_a) {
@@ -65,9 +66,9 @@ VLI_FUZZABLE_TEST(gmp_extending_multiplie_add_negative_a) {
   multiply_add(c, a, b);
   cgmp += agmp * bgmp;
 
-  BOOST_CHECK_EQUAL(mpz_class(a), agmp);
-  BOOST_CHECK_EQUAL(mpz_class(b), bgmp);
-  BOOST_CHECK_EQUAL(mpz_class(c), cgmp);
+  EXPECT_EQ(mpz_class(a), agmp);
+  EXPECT_EQ(mpz_class(b), bgmp);
+  EXPECT_EQ(mpz_class(c), cgmp);
 }
 
 VLI_FUZZABLE_TEST(gmp_extending_multiplie_add_negative_b) {
@@ -85,9 +86,9 @@ VLI_FUZZABLE_TEST(gmp_extending_multiplie_add_negative_b) {
   multiply_add(c, a, b);
   cgmp += agmp * bgmp;
 
-  BOOST_CHECK_EQUAL(mpz_class(a), agmp);
-  BOOST_CHECK_EQUAL(mpz_class(b), bgmp);
-  BOOST_CHECK_EQUAL(mpz_class(c), cgmp);
+  EXPECT_EQ(mpz_class(a), agmp);
+  EXPECT_EQ(mpz_class(b), bgmp);
+  EXPECT_EQ(mpz_class(c), cgmp);
 }
 
 VLI_FUZZABLE_TEST(gmp_extending_multiplie_add_negative_c) {
@@ -105,9 +106,9 @@ VLI_FUZZABLE_TEST(gmp_extending_multiplie_add_negative_c) {
   multiply_add(c, a, b);
   cgmp += agmp * bgmp;
 
-  BOOST_CHECK_EQUAL(mpz_class(a), agmp);
-  BOOST_CHECK_EQUAL(mpz_class(b), bgmp);
-  BOOST_CHECK_EQUAL(mpz_class(c), cgmp);
+  EXPECT_EQ(mpz_class(a), agmp);
+  EXPECT_EQ(mpz_class(b), bgmp);
+  EXPECT_EQ(mpz_class(c), cgmp);
 }
 
 VLI_FUZZABLE_TEST(gmp_extending_multiplie_add_negative_ab) {
@@ -126,9 +127,9 @@ VLI_FUZZABLE_TEST(gmp_extending_multiplie_add_negative_ab) {
   multiply_add(c, a, b);
   cgmp += agmp * bgmp;
 
-  BOOST_CHECK_EQUAL(mpz_class(a), agmp);
-  BOOST_CHECK_EQUAL(mpz_class(b), bgmp);
-  BOOST_CHECK_EQUAL(mpz_class(c), cgmp);
+  EXPECT_EQ(mpz_class(a), agmp);
+  EXPECT_EQ(mpz_class(b), bgmp);
+  EXPECT_EQ(mpz_class(c), cgmp);
 }
 
 VLI_FUZZABLE_TEST(gmp_extending_multiplie_add_negative_ac) {
@@ -148,7 +149,7 @@ VLI_FUZZABLE_TEST(gmp_extending_multiplie_add_negative_ac) {
   multiply_add(c, a, b);
   cgmp += agmp * bgmp;
 
-  BOOST_CHECK_EQUAL(mpz_class(a), agmp);
-  BOOST_CHECK_EQUAL(mpz_class(b), bgmp);
-  BOOST_CHECK_EQUAL(mpz_class(c), cgmp);
+  EXPECT_EQ(mpz_class(a), agmp);
+  EXPECT_EQ(mpz_class(b), bgmp);
+  EXPECT_EQ(mpz_class(c), cgmp);
 }

@@ -1,8 +1,8 @@
 /*
- *Very Large Integer Library, License - Version 1.0 - May 3rd, 2012
- *
+ *Very Large Integer Library, License - Version 1.1 - 2026
  *Timothee Ewart - University of Geneva,
  *Andreas Hehn - Swiss Federal Institute of technology Zurich.
+ *
  *
  *Permission is hereby granted, free of charge, to any person or organization
  *obtaining a copy of the software and accompanying documentation covered by
@@ -28,6 +28,7 @@
  */
 
 #include <gmpxx.h>
+
 #include <regression/vli/test_header.hpp>
 
 using namespace vli::test;
@@ -35,7 +36,7 @@ using namespace vli::test;
 VLI_FUZZABLE_TEST(gmp_multiplies_positive_positive_int) {
   integer_type a;
   int b;
-  init(a, overflow_safe); // TODO is this safe enough?
+  init(a, overflow_safe);  // TODO is this safe enough?
   init(b);
 
   mpz_class agmp(a);
@@ -43,13 +44,13 @@ VLI_FUZZABLE_TEST(gmp_multiplies_positive_positive_int) {
   integer_type c = a * b;
   mpz_class cgmp = agmp * b;
 
-  BOOST_CHECK_EQUAL(mpz_class(c), cgmp);
+  EXPECT_EQ(mpz_class(c), cgmp);
 }
 
 VLI_FUZZABLE_TEST(gmp_multiplies_positive_negative_int) {
   integer_type a;
   int b;
-  init(a, overflow_safe); // TODO is this safe enough?
+  init(a, overflow_safe);  // TODO is this safe enough?
   init(b);
 
   b = -b;
@@ -59,13 +60,13 @@ VLI_FUZZABLE_TEST(gmp_multiplies_positive_negative_int) {
   integer_type c = a * b;
   mpz_class cgmp = agmp * b;
 
-  BOOST_CHECK_EQUAL(mpz_class(c), cgmp);
+  EXPECT_EQ(mpz_class(c), cgmp);
 }
 
 VLI_FUZZABLE_TEST(gmp_multiplies_negative_positive_int) {
   integer_type a;
   int b;
-  init(a, overflow_safe); // TODO is this safe enough?
+  init(a, overflow_safe);  // TODO is this safe enough?
   init(b);
 
   negate_inplace(a);
@@ -75,13 +76,13 @@ VLI_FUZZABLE_TEST(gmp_multiplies_negative_positive_int) {
   integer_type c = a * b;
   mpz_class cgmp = agmp * b;
 
-  BOOST_CHECK_EQUAL(mpz_class(c), cgmp);
+  EXPECT_EQ(mpz_class(c), cgmp);
 }
 
 VLI_FUZZABLE_TEST(gmp_multiplies_negative_negative_int) {
   integer_type a;
   int b;
-  init(a, overflow_safe); // TODO is this safe enough?
+  init(a, overflow_safe);  // TODO is this safe enough?
   init(b);
 
   b = -b;
@@ -92,13 +93,13 @@ VLI_FUZZABLE_TEST(gmp_multiplies_negative_negative_int) {
   integer_type c = a * b;
   mpz_class cgmp = agmp * b;
 
-  BOOST_CHECK_EQUAL(mpz_class(c), cgmp);
+  EXPECT_EQ(mpz_class(c), cgmp);
 }
 
 VLI_FUZZABLE_TEST(gmp_multiplies_assign_positive_positive_int) {
   integer_type a;
   int b;
-  init(a, overflow_safe); // TODO is this safe enough?
+  init(a, overflow_safe);  // TODO is this safe enough?
   init(b);
 
   mpz_class agmp(a);
@@ -106,13 +107,13 @@ VLI_FUZZABLE_TEST(gmp_multiplies_assign_positive_positive_int) {
   a *= b;
   agmp *= b;
 
-  BOOST_CHECK_EQUAL(mpz_class(a), agmp);
+  EXPECT_EQ(mpz_class(a), agmp);
 }
 
 VLI_FUZZABLE_TEST(gmp_multiplies_assign_negative_positive_int) {
   integer_type a;
   int b;
-  init(a, overflow_safe); // TODO is this safe enough?
+  init(a, overflow_safe);  // TODO is this safe enough?
   init(b);
 
   negate_inplace(a);
@@ -122,13 +123,13 @@ VLI_FUZZABLE_TEST(gmp_multiplies_assign_negative_positive_int) {
   a *= b;
   agmp *= b;
 
-  BOOST_CHECK_EQUAL(mpz_class(a), agmp);
+  EXPECT_EQ(mpz_class(a), agmp);
 }
 
 VLI_FUZZABLE_TEST(gmp_multiplies_assign_positive_negative_int) {
   integer_type a;
   int b;
-  init(a, overflow_safe); // TODO is this safe enough?
+  init(a, overflow_safe);  // TODO is this safe enough?
   init(b);
   b = -b;
 
@@ -137,13 +138,13 @@ VLI_FUZZABLE_TEST(gmp_multiplies_assign_positive_negative_int) {
   a *= b;
   agmp *= b;
 
-  BOOST_CHECK_EQUAL(mpz_class(a), agmp);
+  EXPECT_EQ(mpz_class(a), agmp);
 }
 
 VLI_FUZZABLE_TEST(gmp_multiplies_assign_negative_negative_int) {
   integer_type a;
   int b;
-  init(a, overflow_safe); // TODO is this safe enough?
+  init(a, overflow_safe);  // TODO is this safe enough?
   init(b);
   negate_inplace(a);
   b = -b;
@@ -153,5 +154,5 @@ VLI_FUZZABLE_TEST(gmp_multiplies_assign_negative_negative_int) {
   a *= b;
   agmp *= b;
 
-  BOOST_CHECK_EQUAL(mpz_class(a), agmp);
+  EXPECT_EQ(mpz_class(a), agmp);
 }

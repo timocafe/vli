@@ -1,8 +1,8 @@
 /*
- *Very Large Integer Library, License - Version 1.0 - May 3rd, 2012
- *
+ *Very Large Integer Library, License - Version 1.1 - 2026
  *Timothee Ewart - University of Geneva,
  *Andreas Hehn - Swiss Federal Institute of technology Zurich.
+ *
  *
  *Permission is hereby granted, free of charge, to any person or organization
  *obtaining a copy of the software and accompanying documentation covered by
@@ -39,6 +39,6 @@ namespace hp2c {
 // We use the gmp integer class
 typedef mpz_class large_int;
 
-} // namespace hp2c
+}  // namespace hp2c
 
-#endif // USE_GMP_INTEGERS_HPP
+#endif  // USE_GMP_INTEGERS_HPP
