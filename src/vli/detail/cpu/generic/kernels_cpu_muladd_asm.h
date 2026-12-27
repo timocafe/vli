@@ -33,6 +33,7 @@
 namespace vli {
 namespace detail {
 
+#if !defined(__aarch64__) && !defined(_M_ARM64)
 template <std::size_t NumWords>
 void muladd(uint64_t* x, uint64_t const* y, uint64_t const* z);
 
@@ -45,6 +46,7 @@ void muladd(uint64_t* x, uint64_t const* y, uint64_t const* z);
 BOOST_PP_REPEAT(VLI_THREE, FUNCTION_mul_add, ~)
 
 #undef FUNCTION_mul_add
+#endif
 
 }  // namespace detail
 }  // namespace vli

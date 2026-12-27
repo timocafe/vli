@@ -1,5 +1,13 @@
 #ifndef VLI_MAIN_MISC_HPP
 #define VLI_MAIN_MISC_HPP
+
+#include <gmpxx.h>
+
+#include <boost/static_assert.hpp>
+
+#include "vli/integer.hpp"
+#include "vli/polynomial.hpp"
+#include "vli/vector.hpp"
 namespace vli {
 template <typename Polynomial>
 struct polynomial_multiply_type_gmp {};
@@ -39,6 +47,17 @@ void converter(typename vli::vector<Polynomial>& v_vli,
 }
 
 template <typename Polynomial>
+mpz_class normalize_fixed_width(mpz_class value) {
+  typedef typename vli::polynomial_multiply_result_type<Polynomial>::type Result;
+  typedef typename Result::value_type Coeff;
+  mpz_class modulus(1);
+  modulus <<= Coeff::numwords * sizeof(typename Coeff::value_type) * 8;
+  value %= modulus;
+  if (value < 0) value += modulus;
+  return value;
+}
+
+template <typename Polynomial>
 bool equal(typename vli::polynomial_multiply_result_type<Polynomial>::type& p_vli,
            typename vli::polynomial_multiply_type_gmp<Polynomial>::type_res& p_gmp) {
   typedef typename vli::polynomial_multiply_type_gmp<Polynomial>::type Polynomial_gmp;
@@ -46,15 +65,17 @@ bool equal(typename vli::polynomial_multiply_result_type<Polynomial>::type& p_vl
 
   typename vli::polynomial_multiply_result_type<Polynomial>::type::iterator it_poly_vli =
       p_vli.begin();
-
-  typename vli::polynomial_multiply_type_gmp<Polynomial>::type_res p_gmp_tmp;
   typename vli::polynomial_multiply_type_gmp<Polynomial>::type_res::iterator it_poly_gmp =
-      p_gmp_tmp.begin();
+      p_gmp.begin();
 
-  for (; it_poly_vli != p_vli.end(); ++it_poly_vli, ++it_poly_gmp)
-    (*it_poly_gmp) = vli::detail::gmp_convert_helper<mpz_class>::apply(*it_poly_vli);
+  for (; it_poly_vli != p_vli.end(); ++it_poly_vli, ++it_poly_gmp) {
+    mpz_class converted = vli::detail::gmp_convert_helper<mpz_class>::apply(*it_poly_vli);
+    if (normalize_fixed_width<Polynomial>(*it_poly_gmp) !=
+        normalize_fixed_width<Polynomial>(converted))
+      return false;
+  }
 
-  return (p_gmp == p_gmp_tmp);
+  return true;
 }
 
 }  // namespace tools

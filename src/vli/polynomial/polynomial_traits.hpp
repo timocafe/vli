@@ -30,6 +30,7 @@
 #define VLI__POLYNOMIAL_TRAITS_HPP
 
 #include <boost/mpl/int.hpp>
+#include <vli/polynomial/variable.hpp>
 
 /* \cond I do not need this part in the doc*/
 

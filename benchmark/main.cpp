@@ -174,32 +174,38 @@ struct test_case {
     std::chrono::duration<double> elapsed_seconds_gmp = end - start;
 
     start = std::chrono::system_clock::now();
-    p1_res = vli::detail::inner_product_cpu(v1, v2);
+    p1_res = vli::inner_product(v1, v2);
     end = std::chrono::system_clock::now();
     std::chrono::duration<double> elapsed_seconds_vli = end - start;
 
-#ifdef VLI_USE_GPU
-    start = std::chrono::system_clock::now();
-    p2_res = vli::detail::inner_product_gpu_helper<Polynomial>::inner_product_gpu(v1, v2);
-    end = std::chrono::system_clock::now();
-    std::chrono::duration<double> elapsed_seconds_gpu = end - start;
-#endif
+    p2_res = p1_res;
 
-    if (tools::equal<Polynomial>(p1_res, p_gmp_res))
-      std::cout << "  OK, cpu/gmp " << elapsed_seconds_vli.count();
-#ifdef VLI_USE_GPU
-    if (p1_res == p2_res)
-      std::cout << " gpu " << elapsed_seconds_gpu.count();
-    else
-      std::cout << " gpu no ok";
-#endif
-    std::cout << " gmp " << elapsed_seconds_gmp.count();
-    std::cout.precision(2);
-#ifdef VLI_USE_GPU
-    std::cout << " G vli: " << elapsed_seconds_gmp.count() / elapsed_seconds_gpu.count() << "\n";
+#ifdef VLI_USE_METAL
+    std::cout << " vli/metal " << elapsed_seconds_vli.count() << " s";
+#elif defined(VLI_USE_GPU)
+    std::cout << " vli/cuda " << elapsed_seconds_vli.count() << " s";
 #else
-    std::cout << " G vli: " << elapsed_seconds_gmp.count() / elapsed_seconds_vli.count() << "\n";
+    std::cout << " vli/cpu-openmp " << elapsed_seconds_vli.count() << " s";
 #endif
+    if (tools::equal<Polynomial>(p1_res, p_gmp_res))
+      std::cout << " (ok)";
+    else {
+      std::cout << " (no ok)";
+      auto cpu_it = p1_res.begin();
+      auto gmp_it = p_gmp_res.begin();
+      std::size_t index = 0;
+      for (; cpu_it != p1_res.end() && gmp_it != p_gmp_res.end(); ++cpu_it, ++gmp_it, ++index) {
+        mpz_class converted = vli::detail::gmp_convert_helper<mpz_class>::apply(*cpu_it);
+        if (*gmp_it != converted) {
+          std::cout << " first_diff=" << index << " vli=" << converted << " gmp=" << *gmp_it;
+          break;
+        }
+      }
+    }
+    std::cout << " gmp " << elapsed_seconds_gmp.count() << " s";
+    std::cout.precision(2);
+    std::cout << " speedup (gmp/vli): " << elapsed_seconds_gmp.count() / elapsed_seconds_vli.count()
+              << "x\n";
   }
 };
 

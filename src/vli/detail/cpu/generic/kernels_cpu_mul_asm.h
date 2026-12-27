@@ -29,85 +29,167 @@
 #ifndef KERNELS_CPU_GENERIC_MUL_ASM_H
 #define KERNELS_CPU_GENERIC_MUL_ASM_H
 
+#include <cstddef>
+#include <cstdint>
+
 namespace vli {
 namespace detail {
-template <std::size_t NumWords>
-void mul(uint64_t* x, uint64_t const* y);
 
-#define FUNCTION_mul_nbits_nbits(z, n, unused)                                     \
-  template <>                                                                      \
-  void mul<n + 2>(uint64_t* x, uint64_t const* y) {                                \
-    boost::uint32_t* cy =                                                          \
-        const_cast<boost::uint32_t*>(reinterpret_cast<boost::uint32_t const*>(y)); \
-    boost::uint32_t* cx = reinterpret_cast<boost::uint32_t*>(x);                   \
-    boost::uint32_t tmp[2 * (n + 2)];                                              \
-    memset((void*)tmp, 0, (n + 2) * sizeof(uint64_t));                             \
-    uint64_t new_val, carry(0);                                                    \
-    for (int i(0); i < 2 * (n + 2); ++i) {                                         \
-      carry = 0;                                                                   \
-      for (int j(0); j < 2 * (n + 2) - i; ++j) {                                   \
-        new_val = static_cast<uint64_t>(cx[i]) * static_cast<uint64_t>(cy[j]) +    \
-                  static_cast<uint64_t>(tmp[i + j]) + carry;                       \
-        tmp[i + j] = static_cast<boost::uint32_t>(new_val);                        \
-        carry = new_val >> 32;                                                     \
-      }                                                                            \
-    }                                                                              \
-    memcpy((void*)x, (void*)tmp, (n + 2) * sizeof(uint64_t));                      \
+inline void generic_mul128(uint64_t lhs, uint64_t rhs, uint64_t& low, uint64_t& high) {
+#if defined(__SIZEOF_INT128__)
+  unsigned __int128 product = static_cast<unsigned __int128>(lhs) * rhs;
+  low = static_cast<uint64_t>(product);
+  high = static_cast<uint64_t>(product >> 64);
+#else
+  const uint64_t mask = 0xffffffffULL;
+  const uint64_t lhs_low = lhs & mask;
+  const uint64_t lhs_high = lhs >> 32;
+  const uint64_t rhs_low = rhs & mask;
+  const uint64_t rhs_high = rhs >> 32;
+  const uint64_t p00 = lhs_low * rhs_low;
+  const uint64_t p01 = lhs_low * rhs_high;
+  const uint64_t p10 = lhs_high * rhs_low;
+  const uint64_t p11 = lhs_high * rhs_high;
+  const uint64_t middle = (p00 >> 32) + (p01 & mask) + (p10 & mask);
+  low = (middle << 32) | (p00 & mask);
+  high = p11 + (p01 >> 32) + (p10 >> 32) + (middle >> 32);
+#endif
+}
+
+inline void generic_negate_in_place(uint64_t* x, std::size_t num_words) {
+  uint64_t carry = 1;
+  for (std::size_t i = 0; i < num_words; ++i) {
+    uint64_t value = ~x[i];
+    x[i] = value + carry;
+    carry = carry != 0 && value == ~uint64_t(0);
   }
-
-BOOST_PP_REPEAT(VLI_MAX_ITERATION, FUNCTION_mul_nbits_nbits, ~)
-
-#undef FUNCTION_mul_nbits_nbits
-
-template <std::size_t NumWords>
-void mul(uint64_t* x, uint64_t const b);
-
-#define FUNCTION_mul_nbits_64bits(z, n, unused)      \
-  template <>                                        \
-  void mul<(n + 2)>(uint64_t* x, uint64_t const b) { \
-    uint64_t tmp[n + 2];                             \
-    tmp[0] = b;                                      \
-    uint64_t mask = -(b >> 63);                      \
-    for (int i = 1; i < n + 2; ++i) tmp[i] = mask;   \
-    mul<n + 2>(x, tmp);                              \
-  }
-
-BOOST_PP_REPEAT(VLI_MAX_ITERATION, FUNCTION_mul_nbits_64bits, ~)
-
-#undef FUNCTION_mul_nbits_64bits
+}
 
 template <std::size_t NumWords>
-void mul(uint64_t* x, uint64_t const* y, uint64_t const* w);
+void muladd(uint64_t* x, uint64_t const* y, uint64_t const* z) {
+  const bool y_negative = (y[NumWords - 1] >> 63) != 0;
+  const bool z_negative = (z[NumWords - 1] >> 63) != 0;
+  uint64_t y_magnitude[NumWords];
+  uint64_t z_magnitude[NumWords];
 
-#define FUNCTION_mul_2nbits_nbits_nbits(z, n, unused)                           \
-  template <>                                                                   \
-  void mul<(n + 2)>(uint64_t* x, uint64_t const* y, uint64_t const* w) {        \
-    boost::uint32_t* cx = reinterpret_cast<boost::uint32_t*>(x);                \
-    boost::uint32_t cy[4 * (n + 2)];                                            \
-    boost::uint32_t cw[4 * (n + 2)];                                            \
-    boost::uint32_t masky = -(y[(n + 2) - 1] >> 63);                            \
-    boost::uint32_t maskw = -(w[(n + 2) - 1] >> 63);                            \
-    for (int i = 2 * (n + 2); i < 4 * (n + 2); ++i) {                           \
-      cy[i] = masky;                                                            \
-      cw[i] = maskw;                                                            \
-    }                                                                           \
-    memcpy((void*)cy, (void*)y, (n + 2) * sizeof(uint64_t));                    \
-    memcpy((void*)cw, (void*)w, (n + 2) * sizeof(uint64_t));                    \
-    uint64_t new_val, carry(0);                                                 \
-    for (int i(0); i < 4 * (n + 2); ++i) {                                      \
-      carry = 0;                                                                \
-      for (int j(0); j < 4 * (n + 2) - i; ++j) {                                \
-        new_val = static_cast<uint64_t>(cw[i]) * static_cast<uint64_t>(cy[j]) + \
-                  static_cast<uint64_t>(cx[i + j]) + carry;                     \
-        cx[i + j] = static_cast<boost::uint32_t>(new_val);                      \
-        carry = new_val >> 32;                                                  \
-      }                                                                         \
-    }                                                                           \
+  for (std::size_t i = 0; i < NumWords; ++i) {
+    y_magnitude[i] = y[i];
+    z_magnitude[i] = z[i];
+  }
+  if (y_negative) generic_negate_in_place(y_magnitude, NumWords);
+  if (z_negative) generic_negate_in_place(z_magnitude, NumWords);
+
+  uint64_t product[2 * NumWords] = {};
+  for (std::size_t i = 0; i < NumWords; ++i) {
+    for (std::size_t j = 0; j < NumWords; ++j) {
+      uint64_t low;
+      uint64_t high;
+      generic_mul128(y_magnitude[i], z_magnitude[j], low, high);
+
+      uint64_t position = i + j;
+      uint64_t sum = product[position] + low;
+      uint64_t carry = sum < product[position];
+      product[position] = sum;
+
+      uint64_t sum_high = product[position + 1] + high;
+      uint64_t carry_high = sum_high < product[position + 1];
+      sum = sum_high + carry;
+      carry = carry_high || sum < sum_high;
+      product[position + 1] = sum;
+
+      for (std::size_t k = position + 2; carry != 0 && k < 2 * NumWords; ++k) {
+        sum = product[k] + 1;
+        carry = sum == 0;
+        product[k] = sum;
+      }
+    }
   }
 
-BOOST_PP_REPEAT(VLI_THREE, FUNCTION_mul_2nbits_nbits_nbits, ~)
+  if (y_negative != z_negative) {
+    generic_negate_in_place(product, 2 * NumWords);
+  }
 
-#undef FUNCTION_mul_2nbits_nbits_nbits
+  uint64_t carry = 0;
+  for (std::size_t i = 0; i < 2 * NumWords; ++i) {
+    uint64_t sum = x[i] + product[i] + carry;
+    carry = (sum < x[i]) || (carry != 0 && sum == x[i]);
+    x[i] = sum;
+  }
+}
+
+template <std::size_t NumWords>
+void mul(uint64_t* x, uint64_t const* y) {
+  const bool x_negative = (x[NumWords - 1] >> 63) != 0;
+  const bool y_negative = (y[NumWords - 1] >> 63) != 0;
+  uint64_t x_magnitude[NumWords];
+  uint64_t y_magnitude[NumWords];
+
+  for (std::size_t i = 0; i < NumWords; ++i) {
+    x_magnitude[i] = x[i];
+    y_magnitude[i] = y[i];
+  }
+  if (x_negative) generic_negate_in_place(x_magnitude, NumWords);
+  if (y_negative) generic_negate_in_place(y_magnitude, NumWords);
+
+  uint64_t product[2 * NumWords] = {};
+  for (std::size_t i = 0; i < NumWords; ++i) {
+    for (std::size_t j = 0; j < NumWords; ++j) {
+      uint64_t low;
+      uint64_t high;
+      generic_mul128(x_magnitude[i], y_magnitude[j], low, high);
+      uint64_t position = i + j;
+      uint64_t sum = product[position] + low;
+      uint64_t carry = sum < product[position];
+      product[position] = sum;
+
+      uint64_t sum_high = product[position + 1] + high;
+      uint64_t carry_high = sum_high < product[position + 1];
+      sum = sum_high + carry;
+      carry = carry_high || sum < sum_high;
+      product[position + 1] = sum;
+
+      for (std::size_t k = position + 2; carry != 0 && k < 2 * NumWords; ++k) {
+        sum = product[k] + 1;
+        carry = sum == 0;
+        product[k] = sum;
+      }
+    }
+  }
+
+  for (std::size_t i = 0; i < NumWords; ++i) x[i] = product[i];
+  if (x_negative != y_negative) generic_negate_in_place(x, NumWords);
+}
+
+template <std::size_t NumWords>
+void inline_mul_extend(uint64_t* x, uint64_t const* y, uint64_t const* z) {
+  for (std::size_t i = 0; i < 2 * NumWords; ++i) x[i] = 0;
+  muladd<NumWords>(x, y, z);
+}
+
+template <std::size_t NumWords>
+void mul(uint64_t* x, uint64_t const* y, uint64_t const* z) {
+  for (std::size_t i = 0; i < 2 * NumWords; ++i) x[i] = 0;
+  muladd<NumWords>(x, y, z);
+}
+
+template <std::size_t NumWords>
+void mul(uint64_t* x, uint64_t const b) {
+  const bool x_negative = (x[NumWords - 1] >> 63) != 0;
+  const bool scalar_negative = (b >> 63) != 0;
+  if (x_negative) generic_negate_in_place(x, NumWords);
+
+  const uint64_t factor = scalar_negative ? (uint64_t(0) - b) : b;
+  uint64_t carry = 0;
+  for (std::size_t i = 0; i < NumWords; ++i) {
+    uint64_t low;
+    uint64_t high;
+    generic_mul128(x[i], factor, low, high);
+    x[i] = low + carry;
+    high += (x[i] < low);
+    carry = high;
+  }
+  if (x_negative != scalar_negative) generic_negate_in_place(x, NumWords);
+}
 
 }  // end namespace detail
 }  // end namespace vli

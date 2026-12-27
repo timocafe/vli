@@ -30,35 +30,46 @@
 #ifndef KERNELS_CPU_GENERIC_SUB_ASM_H
 #define KERNELS_CPU_GENERIC_SUB_ASM_H
 /* \cond I do not need this part in the doc*/
+#include <cstddef>
+#include <cstdint>
+
 namespace vli {
 namespace detail {
+
+inline void generic_sub_word(uint64_t& result, uint64_t lhs, uint64_t rhs, uint64_t borrow,
+                             uint64_t& borrow_out) {
+#if defined(__has_builtin) && __has_builtin(__builtin_subcll)
+  unsigned long long builtin_borrow;
+  result = __builtin_subcll(lhs, rhs, borrow, &builtin_borrow);
+  borrow_out = builtin_borrow;
+#else
+  uint64_t difference = lhs - rhs;
+  result = difference - borrow;
+  borrow_out = (lhs < rhs) || (borrow != 0 && difference == 0);
+#endif
+}
+
 template <std::size_t NumWords>
 struct helper_inline_sub {
-  static void inline inline_sub(uint64_t* x, uint64_t const* y) {
-    boost::uint32_t const* cy =
-        const_cast<boost::uint32_t*>(reinterpret_cast<boost::uint32_t const*>(y));
-    boost::uint32_t* cx = reinterpret_cast<boost::uint32_t*>(x);
-    boost::uint32_t borrow(0);
-    for (int i(0); i < 2 * NumWords; ++i) {
-      uint64_t tmp = static_cast<uint64_t>(cx[i]) - cy[i] - borrow;
-      borrow = tmp >> (std::numeric_limits<uint64_t>::digits - 1);
-      cx[i] = tmp;
+  static void inline_sub(uint64_t* x, uint64_t const* y) {
+    uint64_t borrow = 0;
+    for (std::size_t i = 0; i < NumWords; ++i) {
+      uint64_t borrow_out;
+      generic_sub_word(x[i], x[i], y[i], borrow, borrow_out);
+      borrow = borrow_out;
     }
   }
 
-  static void inline inline_sub(uint64_t* x, uint64_t const b) {
-    boost::uint32_t cb = static_cast<boost::uint32_t>(b);
-    boost::uint32_t* cx = reinterpret_cast<boost::uint32_t*>(x);
-    boost::uint32_t sign = cb >> (std::numeric_limits<boost::uint32_t>::digits - 1);
-    sign = -sign;
-    boost::uint32_t borrow(0);
-    uint64_t tmp = static_cast<uint64_t>(cx[0]) - cb;
-    cx[0] = tmp;
-    borrow = tmp >> (std::numeric_limits<uint64_t>::digits - 1);
-    for (int i(1); i < 2 * NumWords; ++i) {
-      uint64_t tmp = static_cast<uint64_t>(cx[i]) - sign - borrow;
-      borrow = tmp >> (std::numeric_limits<uint64_t>::digits - 1);
-      cx[i] = tmp;
+  static void inline_sub(uint64_t* x, uint64_t const scalar) {
+    uint64_t borrow;
+    generic_sub_word(x[0], x[0], scalar, 0, borrow);
+
+    const int64_t sign = static_cast<int64_t>(scalar) >> 63;
+    const uint64_t sign_word = static_cast<uint64_t>(sign);
+    for (std::size_t i = 1; i < NumWords; ++i) {
+      uint64_t borrow_out;
+      generic_sub_word(x[i], x[i], sign_word, borrow, borrow_out);
+      borrow = borrow_out;
     }
   }
 };

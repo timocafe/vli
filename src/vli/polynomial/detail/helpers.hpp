@@ -32,6 +32,8 @@
 #ifndef VLI_POLYNOMIAL_DETAIL_HELPERS_HPP
 #define VLI_POLYNOMIAL_DETAIL_HELPERS_HPP
 
+#include <vli/polynomial/variable.hpp>
+
 namespace vli {
 namespace detail {
 namespace max_order_combined_helpers {

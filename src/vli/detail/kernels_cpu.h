@@ -30,28 +30,10 @@
 #ifndef VLI_ASM_KERNELS_CPU_ASM_H
 #define VLI_ASM_KERNELS_CPU_ASM_H
 
-#if defined(__amd64__) || (__x86_64__)
-#include "vli/detail/cpu/x86_64/kernels_cpu_inline_add.h"  // inline add kernel
-#include "vli/detail/cpu/x86_64/kernels_cpu_inline_sub.h"  // inline sub kernel
-#endif
-
-#if defined(__powerpc__)
-#include "vli/detail/cpu/powerpc/kernels_cpu_inline_add.h"  // inline add kernel
-#include "vli/detail/cpu/powerpc/kernels_cpu_inline_sub.h"  // inline sub kernel
-#endif
-
-#if defined(_WIN64)
-#include "vli/detail/cpu/generic/kernels_cpu_add_asm.h"
-#include "vli/detail/cpu/generic/kernels_cpu_sub_asm.h"
-#endif
-
-#if defined(__arm__) || defined(__aarch64__) || defined(_M_ARM) || defined(_M_ARM64)
 #include "vli/detail/cpu/generic/kernels_cpu_add_asm.h"
 #include "vli/detail/cpu/generic/kernels_cpu_mul_asm.h"
 #include "vli/detail/cpu/generic/kernels_cpu_muladd_asm.h"
 #include "vli/detail/cpu/generic/kernels_cpu_sub_asm.h"
-#include "vli/detail/cpu/kernel_macros.h"
-#endif
 
 namespace vli {
 namespace detail {

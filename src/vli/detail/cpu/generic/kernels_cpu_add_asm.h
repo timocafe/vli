@@ -31,59 +31,62 @@
 #define KERNELS_CPU_GENERIC_ADD_ASM_H
 /* \cond I do not need this part in the doc*/
 
+#include <cstddef>
+#include <cstdint>
+
 namespace vli {
 namespace detail {
+
+inline void generic_add_word(uint64_t& result, uint64_t lhs, uint64_t rhs, uint64_t carry,
+                             uint64_t& carry_out) {
+#if defined(__has_builtin) && __has_builtin(__builtin_addcll)
+  unsigned long long builtin_carry;
+  result = __builtin_addcll(lhs, rhs, carry, &builtin_carry);
+  carry_out = builtin_carry;
+#else
+  uint64_t sum = lhs + rhs;
+  uint64_t result_with_carry = sum + carry;
+  carry_out = (sum < lhs) || (result_with_carry < sum);
+  result = result_with_carry;
+#endif
+}
+
 template <std::size_t NumWords>
 struct helper_inline_add {
-  static void inline inline_add(uint64_t* x, uint64_t const* y) {
-    boost::uint32_t const* cy =
-        const_cast<boost::uint32_t*>(reinterpret_cast<boost::uint32_t const*>(y));
-    boost::uint32_t* cx = reinterpret_cast<boost::uint32_t*>(x);
-    boost::uint32_t carry(0);
-    for (int i(0); i < 2 * NumWords; ++i) {
-      uint64_t tmp = static_cast<uint64_t>(cx[i]) + cy[i] + carry;
-      cx[i] = tmp;
-      carry = tmp >> (std::numeric_limits<boost::uint32_t>::digits);
+  static void inline_add(uint64_t* x, uint64_t const* y) {
+    uint64_t carry = 0;
+    for (std::size_t i = 0; i < NumWords; ++i) {
+      uint64_t carry_out;
+      generic_add_word(x[i], x[i], y[i], carry, carry_out);
+      carry = carry_out;
     }
   }
 
-  static void inline inline_add(uint64_t* x, uint64_t const b) {
-    boost::uint32_t cb = static_cast<boost::uint32_t>(b);
-    boost::uint32_t* cx = reinterpret_cast<boost::uint32_t*>(x);
-    boost::uint32_t sign = cb >> (std::numeric_limits<boost::uint32_t>::digits - 1);
-    sign = -sign;
-    boost::uint32_t carry(0);
-    uint64_t tmp = static_cast<uint64_t>(cx[0]) + cb;
-    cx[0] = tmp;
-    carry = tmp >> (std::numeric_limits<boost::uint32_t>::digits);
-    for (int i(1); i < 2 * NumWords; ++i) {
-      uint64_t tmp = static_cast<uint64_t>(cx[i]) + sign + carry;
-      cx[i] = tmp;
-      carry = tmp >> (std::numeric_limits<boost::uint32_t>::digits);
+  static void inline_add(uint64_t* x, uint64_t const scalar) {
+    uint64_t carry;
+    generic_add_word(x[0], x[0], scalar, 0, carry);
+
+    const int64_t sign = static_cast<int64_t>(scalar) >> 63;
+    const uint64_t sign_word = static_cast<uint64_t>(sign);
+    for (std::size_t i = 1; i < NumWords; ++i) {
+      uint64_t carry_out;
+      generic_add_word(x[i], x[i], sign_word, carry, carry_out);
+      carry = carry_out;
     }
   }
 
   static void inline_add_extend(uint64_t* x, uint64_t const* y, uint64_t const* w) {
-    boost::uint32_t const* cw =
-        const_cast<boost::uint32_t*>(reinterpret_cast<boost::uint32_t const*>(w));
-    boost::uint32_t const* cy =
-        const_cast<boost::uint32_t*>(reinterpret_cast<boost::uint32_t const*>(y));
-    boost::uint32_t* cx = reinterpret_cast<boost::uint32_t*>(x);
-    boost::uint32_t sign_y =
-        -(cy[2 * (NumWords)-1] >> (std::numeric_limits<boost::uint32_t>::digits - 1));
-    boost::uint32_t sign_z =
-        -(cw[2 * (NumWords)-1] >> (std::numeric_limits<boost::uint32_t>::digits - 1));
-    boost::uint32_t carry(0);
-    for (int i(0); i < 2 * (NumWords); ++i) {
-      uint64_t tmp = static_cast<uint64_t>(cw[i]) + cy[i] + carry;
-      cx[i] = tmp;
-      carry = tmp >> (std::numeric_limits<boost::uint32_t>::digits);
+    uint64_t carry = 0;
+    for (std::size_t i = 0; i < NumWords; ++i) {
+      uint64_t carry_out;
+      generic_add_word(x[i], y[i], w[i], carry, carry_out);
+      carry = carry_out;
     }
-    uint64_t tmp = static_cast<uint64_t>(sign_y) + sign_z + carry;
-    cx[2 * (NumWords)] = tmp;
-    carry = tmp >> (std::numeric_limits<boost::uint32_t>::digits);
-    tmp = static_cast<uint64_t>(sign_y) + sign_z + carry;
-    cx[2 * (NumWords) + 1] = tmp;
+
+    const uint64_t sign_y = static_cast<uint64_t>(static_cast<int64_t>(y[NumWords - 1]) >> 63);
+    const uint64_t sign_w = static_cast<uint64_t>(static_cast<int64_t>(w[NumWords - 1]) >> 63);
+    uint64_t carry_out;
+    generic_add_word(x[NumWords], sign_y, sign_w, carry, carry_out);
   }
 };
 }  // end namespace detail

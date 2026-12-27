@@ -40,10 +40,12 @@
 #include <omp.h>
 #endif  //_OPENMP
 
-#ifdef VLI_USE_GPU
+#ifdef VLI_USE_METAL
+#include "vli/detail/gpu/inner_product_gpu_accelerator.hpp"
+#elif defined(VLI_USE_GPU)
 #include "vli/detail/gpu/inner_product_gpu_accelerator.hpp"
 #include "vli/detail/kernels_gpu.h"
-#endif  // VLI_USE_GPU
+#endif
 
 namespace vli {
 

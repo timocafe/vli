@@ -80,6 +80,8 @@ VLI_FUZZABLE_TEST(left_shift_mul) {
 
   a <<= 2;
   b *= 4;
+  std::cout << a << std::endl;
+  std::cout << b << std::endl;
   BOOST_CHECK_EQUAL(a, b);
 }
 

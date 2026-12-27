@@ -27,12 +27,14 @@
  */
 #ifndef VLI_POLYNOMIAL_HPP
 #define VLI_POLYNOMIAL_HPP
+// clang-format off
 #include <boost/type_traits/is_fundamental.hpp>
-#include <vli/polynomial/detail/polynomial_impl.hpp>
 #include <vli/polynomial/monomial.hpp>
 #include <vli/polynomial/numeric.hpp>
 #include <vli/polynomial/polynomial_traits.hpp>
 #include <vli/polynomial/variable.hpp>
+#include <vli/polynomial/detail/polynomial_impl.hpp>
+// clang-format on
 
 #define POLYNOMIAL_CLASS polynomial<Coeff, MaxOrder, Var0, Var1, Var2, Var3>
 
