@@ -36,7 +36,7 @@
 #if defined(__aarch64__) || defined(_M_ARM64)
 #include "vli/detail/cpu/aarch64/kernels_cpu_arm64_mul_asm.h"
 #elif defined(__x86_64__) || defined(_M_X64)
-#include "vli/detail/cpu/x86_64/kernels_cpu_mul_asm.h"
+#include "vli/detail/cpu/x86_64/kernels_cpu_x86_64_mul_asm.h"
 #endif
 
 namespace vli {
@@ -126,18 +126,20 @@ void mul(uint64_t* x, uint64_t const* y) {
 }
 
 #if defined(__x86_64__) || defined(_M_X64)
-#define VLI_X86_MUL_SPECIALIZATION(NumWords)                     \
-  template <>                                                    \
-  inline void mul<NumWords>(uint64_t* x, uint64_t const* y) {    \
-    uint64_t result[2 * NumWords] = {};                          \
-    mul<NumWords>(result, x, y);                                 \
-    for (std::size_t i = 0; i < NumWords; ++i) x[i] = result[i]; \
-  }
+template <>
+inline void mul<2>(uint64_t* x, uint64_t const* y) {
+  mul_x86_64_128(x, y);
+}
 
-VLI_X86_MUL_SPECIALIZATION(2)
-VLI_X86_MUL_SPECIALIZATION(3)
-VLI_X86_MUL_SPECIALIZATION(4)
-#undef VLI_X86_MUL_SPECIALIZATION
+template <>
+inline void mul<3>(uint64_t* x, uint64_t const* y) {
+  mul_x86_64_192(x, y);
+}
+
+template <>
+inline void mul<4>(uint64_t* x, uint64_t const* y) {
+  mul_x86_64_256(x, y);
+}
 #endif
 
 #if defined(__aarch64__) || defined(_M_ARM64)

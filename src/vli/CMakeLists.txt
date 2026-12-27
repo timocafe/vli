@@ -20,6 +20,9 @@ add_library(vli INTERFACE)
 target_include_directories(vli INTERFACE
                            $<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}/src>
                            $<INSTALL_INTERFACE:include>)
+if(TARGET OpenMP::OpenMP_CXX)
+    target_link_libraries(vli INTERFACE OpenMP::OpenMP_CXX)
+endif()
 
 ########################################################################
 #

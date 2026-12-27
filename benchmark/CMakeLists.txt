@@ -9,15 +9,6 @@ else()
     set(LIBRAIRIES vli  ${GMP_LIBRARY_CXX})
 endif()
 
-if(OPENMP_FOUND)
-    find_library(VLI_LIBOMP omp
-                 HINTS /opt/homebrew/opt/libomp/lib /opt/homebrew/lib /usr/local/lib
-                 NO_DEFAULT_PATH)
-    if(VLI_LIBOMP)
-        list(APPEND LIBRAIRIES ${VLI_LIBOMP})
-    endif()
-endif()
-
 foreach(order ${order_list})
         add_executable(main_order_${order} main.cpp)
         SET_TARGET_PROPERTIES(main_order_${order} PROPERTIES COMPILE_FLAGS "-D__ORDER__=${order} -w")

@@ -78,10 +78,15 @@ set (VLI_COMPILE_TYPES ${COMPILE_TYPES} CACHE STRING "Numbers of bits, Order Pol
 # Find dependencies
 #
 ########################################################################
-     find_package(OpenMP)
-     if(OPENMP_FOUND)
-     add_definitions(${OpenMP_CXX_FLAGS})
+     if(APPLE)
+       find_library(VLI_OPENMP_LIBRARY NAMES omp
+                    HINTS /opt/homebrew/opt/libomp/lib /usr/local/opt/libomp/lib)
+       if(VLI_OPENMP_LIBRARY)
+         set(OpenMP_libomp_LIBRARY "${VLI_OPENMP_LIBRARY}" CACHE FILEPATH
+             "Preferred OpenMP runtime" FORCE)
+       endif()
      endif()
+     find_package(OpenMP)
 
 if (VLI_COMPILE_GPU)
    find_package (CUDA)

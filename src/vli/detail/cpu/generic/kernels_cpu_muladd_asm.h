@@ -35,9 +35,6 @@
 
 #include "vli/detail/cpu/generic/kernels_cpu_add_asm.h"
 #include "vli/detail/cpu/generic/kernels_cpu_mul_asm.h"
-#if defined(__x86_64__) || defined(_M_X64)
-#include "vli/detail/cpu/x86_64/kernels_cpu_mul_asm.h"
-#endif
 
 namespace vli {
 namespace detail {
@@ -90,20 +87,22 @@ void muladd(uint64_t* x, uint64_t const* y, uint64_t const* z) {
   helper_inline_add<2 * NumWords>::inline_add(x, product);
 }
 
+// Fixed-width assembly kernels keep the complete 2N-bit product in registers
+// instead of materializing the generic implementation's temporary array.
 #if defined(__x86_64__) || defined(_M_X64)
 template <>
 inline void muladd<2>(uint64_t* x, uint64_t const* y, uint64_t const* z) {
-  mul<2>(x, y, z);
+  muladd_x86_64_128(x, y, z);
 }
 
 template <>
 inline void muladd<3>(uint64_t* x, uint64_t const* y, uint64_t const* z) {
-  mul<3>(x, y, z);
+  muladd_x86_64_192(x, y, z);
 }
 
 template <>
 inline void muladd<4>(uint64_t* x, uint64_t const* y, uint64_t const* z) {
-  mul<4>(x, y, z);
+  muladd_x86_64_256(x, y, z);
 }
 #endif
 
