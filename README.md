@@ -3,7 +3,7 @@
 <p align="center"><img src="doc/logo/vli-register-pixel.svg" alt="VLI pixel-art register arithmetic logo" width="360"></p>
 
 VLI is a C++ library for fixed-width arithmetic (128 to 512-bit) and symbolic polynomial computations.
-It uses stack-allocated integer limbs and SIMD-friendly arithmetic kernels. CPU builds use a portable
+It uses stack-allocated integer limbs and friendly arithmetic kernels. CPU builds use a portable
 64-bit implementation on x86-64 and Apple ARM64. The optional GPU implementation uses CUDA or Apple
 Metal for supported polynomial inner products.
 
