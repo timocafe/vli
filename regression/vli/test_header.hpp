@@ -1,8 +1,8 @@
 /*
- *Very Large Integer Library, License - Version 1.0 - May 3rd, 2012
- *
+ *Very Large Integer Library, License - Version 1.1 - 2026
  *Timothee Ewart - University of Geneva,
  *Andreas Hehn - Swiss Federal Institute of technology Zurich.
+ *
  *
  *Permission is hereby granted, free of charge, to any person or organization
  *obtaining a copy of the software and accompanying documentation covered by
@@ -30,41 +30,41 @@
 #ifndef VLI_TEST_HEADER_HPP
 #define VLI_TEST_HEADER_HPP
 
-#define BOOST_TEST_MODULE integer_cpu
-#define BOOST_TEST_NO_MAIN
-#include <boost/preprocessor/cat.hpp>
-#include <boost/test/unit_test.hpp>
+#include <gtest/gtest.h>
+
 #include <iostream>
 #include <stdexcept>
 #include <vli/integer.hpp>
 #ifdef VLI_FUZZ_TESTS
-#include <boost/lexical_cast.hpp>
 #include <random>
 #endif  // VLI_FUZZ_TESTS
 
+#define VLI_CONCAT_IMPL(a, b) a##b
+#define VLI_CONCAT(a, b) VLI_CONCAT_IMPL(a, b)
+
 #ifdef VLI_FUZZ_TESTS
 #define VLI_FUZZABLE_TEST(TEST_NAME)                                                            \
-  template <typename Initalizer>                                                                \
-  static void BOOST_PP_CAT(TEST_NAME, _test(Initalizer init));                                  \
-  BOOST_AUTO_TEST_CASE(TEST_NAME) {                                                             \
+  template <typename Initializer>                                                               \
+  static void VLI_CONCAT(TEST_NAME, _test)(Initializer init);                                   \
+  TEST(integer_cpu, TEST_NAME) {                                                                \
     std::cout << "Running " << vli::test::fuzz_initializer::fuzz_iterations << " iterations..." \
               << std::endl;                                                                     \
     for (unsigned int i = 0; i < vli::test::fuzz_initializer::fuzz_iterations; ++i)             \
-      BOOST_PP_CAT(TEST_NAME, _test(fuzz_initializer()));                                       \
+      VLI_CONCAT(TEST_NAME, _test)(fuzz_initializer());                                         \
   }                                                                                             \
-  template <typename Initalizer>                                                                \
-  static void BOOST_PP_CAT(TEST_NAME, _test(Initalizer init))
+  template <typename Initializer>                                                               \
+  static void VLI_CONCAT(TEST_NAME, _test)(Initializer init)
 #define VLI_STATIC_TEST(TEST_NAME) \
-  template <typename Initalizer>   \
-  static void BOOST_PP_CAT(TEST_NAME, _test(Initalizer init))
+  template <typename Initializer>  \
+  static void VLI_CONCAT(TEST_NAME, _test)(Initializer init)
 #else  // VLI_FUZZ_TESTS
 #define VLI_FUZZABLE_TEST(TEST_NAME) VLI_STATIC_TEST(TEST_NAME)
-#define VLI_STATIC_TEST(TEST_NAME)                                                   \
-  template <typename Initalizer>                                                     \
-  static void BOOST_PP_CAT(TEST_NAME, _test(Initalizer init));                       \
-  BOOST_AUTO_TEST_CASE(TEST_NAME) { BOOST_PP_CAT(TEST_NAME, _test(initializer())); } \
-  template <typename Initalizer>                                                     \
-  static void BOOST_PP_CAT(TEST_NAME, _test(Initalizer init))
+#define VLI_STATIC_TEST(TEST_NAME)                                              \
+  template <typename Initializer>                                               \
+  static void VLI_CONCAT(TEST_NAME, _test)(Initializer init);                   \
+  TEST(integer_cpu, TEST_NAME) { VLI_CONCAT(TEST_NAME, _test)(initializer()); } \
+  template <typename Initializer>                                               \
+  static void VLI_CONCAT(TEST_NAME, _test)(Initializer init)
 #endif  // VLI_FUZZ_TESTS
 
 namespace vli {
@@ -236,21 +236,20 @@ struct double_sized_integer<integer<NumBits>> {
 
 int main(int argc, char* argv[]) {
 #ifdef VLI_FUZZ_TESTS
-
   if (argc > 1 && argc <= 3) {
-    vli::test::fuzz_initializer::fuzz_iterations = boost::lexical_cast<unsigned int>(argv[1]);
-    unsigned int seed = std::time(0);
-    if (argc == 3) seed = boost::lexical_cast<unsigned int>(argv[2]);
+    vli::test::fuzz_initializer::fuzz_iterations = std::stoul(argv[1]);
+    unsigned int seed = static_cast<unsigned int>(std::time(0));
+    if (argc == 3) seed = static_cast<unsigned int>(std::stoul(argv[2]));
     std::cout << "Using random seed: " << seed << std::endl;
     vli::test::fuzz_initializer::rng.seed(seed);
-
   } else {
     std::cerr << "Usage:" << std::endl;
     std::cerr << argv[0] << " <iterations> [<random seed>]" << std::endl;
     return -1;
   }
 #endif  // VLI_FUZZ_TESTS
-  return ::boost::unit_test::unit_test_main(&init_unit_test, argc, argv);
+  ::testing::InitGoogleTest(&argc, argv);
+  return RUN_ALL_TESTS();
 }
 
 #endif  // VLI_TEST_HEADER_HPP

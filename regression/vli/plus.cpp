@@ -1,8 +1,8 @@
 /*
- *Very Large Integer Library, License - Version 1.0 - May 3rd, 2012
- *
+ *Very Large Integer Library, License - Version 1.1 - 2026
  *Timothee Ewart - University of Geneva,
  *Andreas Hehn - Swiss Federal Institute of technology Zurich.
+ *
  *
  *Permission is hereby granted, free of charge, to any person or organization
  *obtaining a copy of the software and accompanying documentation covered by
@@ -43,11 +43,11 @@ VLI_FUZZABLE_TEST(plus_assign_plus_equivalence) {
   integer_type ab = a + b;
   integer_type ba = b + a;
   a += b;
-  BOOST_CHECK_EQUAL(a, ab);
-  BOOST_CHECK_EQUAL(a, ba);
+  EXPECT_EQ(a, ab);
+  EXPECT_EQ(a, ba);
 
   // Check that b hasn't changed
-  BOOST_CHECK_EQUAL(b, b_orig);
+  EXPECT_EQ(b, b_orig);
 }
 
 VLI_FUZZABLE_TEST(plus_assign_plus_equivalence_int) {
@@ -61,11 +61,11 @@ VLI_FUZZABLE_TEST(plus_assign_plus_equivalence_int) {
   integer_type ab = a + b;
   integer_type ba = b + a;
   a += b;
-  BOOST_CHECK_EQUAL(a, ab);
-  BOOST_CHECK_EQUAL(a, ba);
+  EXPECT_EQ(a, ab);
+  EXPECT_EQ(a, ba);
 
   // Check that b hasn't changed
-  BOOST_CHECK_EQUAL(b, b_orig);
+  EXPECT_EQ(b, b_orig);
 }
 
 VLI_STATIC_TEST(plus_assign_carry) {
@@ -75,7 +75,7 @@ VLI_STATIC_TEST(plus_assign_carry) {
   b[0] = 1;
   a += b;
   c[integer_type::numwords - 1] = 1;
-  BOOST_CHECK_EQUAL(a, c);
+  EXPECT_EQ(a, c);
 }
 
 VLI_STATIC_TEST(plus_assign_overflow) {
@@ -89,5 +89,5 @@ VLI_STATIC_TEST(plus_assign_overflow) {
   a += b;
   a += b;
 
-  BOOST_CHECK_EQUAL(a, c);
+  EXPECT_EQ(a, c);
 }

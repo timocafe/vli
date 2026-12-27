@@ -1,7 +1,8 @@
 /*
- *Very Large Integer Library, License - Version 1.0 - May 3rd, 2012
- *
+ *Very Large Integer Library, License - Version 1.1 - 2026
+ *Timothee Ewart - University of Geneva,
  *Andreas Hehn - Swiss Federal Institute of technology Zurich.
+ *
  *
  *Permission is hereby granted, free of charge, to any person or organization
  *obtaining a copy of the software and accompanying documentation covered by
@@ -29,7 +30,6 @@
 #ifndef VLI__POLYNOMIAL_TRAITS_HPP
 #define VLI__POLYNOMIAL_TRAITS_HPP
 
-#include <boost/mpl/int.hpp>
 #include <vli/polynomial/variable.hpp>
 
 /* \cond I do not need this part in the doc*/
@@ -74,19 +74,24 @@ template <class Polynomial>
 struct num_variables {};
 
 template <class Coeff, class MaxOrder, class Var0, class Var1, class Var2, class Var3>
-struct num_variables<polynomial<Coeff, MaxOrder, Var0, Var1, Var2, Var3> > : boost::mpl::int_<4> {};
+struct num_variables<polynomial<Coeff, MaxOrder, Var0, Var1, Var2, Var3> > {
+  static unsigned int const value = 4;
+};
 
 template <class Coeff, class MaxOrder, class Var0, class Var1, class Var2>
-struct num_variables<polynomial<Coeff, MaxOrder, Var0, Var1, Var2, no_variable> >
-    : boost::mpl::int_<3> {};
+struct num_variables<polynomial<Coeff, MaxOrder, Var0, Var1, Var2, no_variable> > {
+  static unsigned int const value = 3;
+};
 
 template <class Coeff, class MaxOrder, class Var0, class Var1>
-struct num_variables<polynomial<Coeff, MaxOrder, Var0, Var1, no_variable, no_variable> >
-    : boost::mpl::int_<2> {};
+struct num_variables<polynomial<Coeff, MaxOrder, Var0, Var1, no_variable, no_variable> > {
+  static unsigned int const value = 2;
+};
 
 template <class Coeff, class MaxOrder, class Var0>
-struct num_variables<polynomial<Coeff, MaxOrder, Var0, no_variable, no_variable, no_variable> >
-    : boost::mpl::int_<1> {};
+struct num_variables<polynomial<Coeff, MaxOrder, Var0, no_variable, no_variable, no_variable> > {
+  static unsigned int const value = 1;
+};
 
 template <class Polynomial, unsigned int N>
 struct variable {

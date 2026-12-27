@@ -1,8 +1,8 @@
 /*
- *Very Large Integer Library, License - Version 1.0 - May 3rd, 2012
- *
+ *Very Large Integer Library, License - Version 1.1 - 2026
  *Timothee Ewart - University of Geneva,
  *Andreas Hehn - Swiss Federal Institute of technology Zurich.
+ *
  *
  *Permission is hereby granted, free of charge, to any person or organization
  *obtaining a copy of the software and accompanying documentation covered by
@@ -34,25 +34,5 @@
 #include "vli/detail/cpu/generic/kernels_cpu_mul_asm.h"
 #include "vli/detail/cpu/generic/kernels_cpu_muladd_asm.h"
 #include "vli/detail/cpu/generic/kernels_cpu_sub_asm.h"
-
-namespace vli {
-namespace detail {
-
-// multiplication
-template <std::size_t NumWords>
-void mul(uint64_t* x, uint64_t const b);
-
-template <std::size_t NumWords>
-void mul(uint64_t* x, uint64_t const* y);
-
-template <std::size_t NumWords>
-void mul(uint64_t* x, uint64_t const* y, uint64_t const* z);
-
-// multiplication Addition (only for the inner product)
-template <std::size_t NumWords>
-void muladd(uint64_t* x, uint64_t const* y, uint64_t const* z);
-
-}  // namespace detail
-}  // namespace vli
 
 #endif

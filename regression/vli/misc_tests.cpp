@@ -1,8 +1,8 @@
 /*
- *Very Large Integer Library, License - Version 1.0 - May 3rd, 2012
- *
+ *Very Large Integer Library, License - Version 1.1 - 2026
  *Timothee Ewart - University of Geneva,
  *Andreas Hehn - Swiss Federal Institute of technology Zurich.
+ *
  *
  *Permission is hereby granted, free of charge, to any person or organization
  *obtaining a copy of the software and accompanying documentation covered by
@@ -39,7 +39,7 @@ VLI_STATIC_TEST(pointer_range_overflow) {
 
   b -= integer_type(1);
 
-  BOOST_CHECK_EQUAL(b, a - integer_type(1));
+  EXPECT_EQ(b, a - integer_type(1));
 
   integer_type* c = new integer_type[3];
   c[0] = integer_type(0);
@@ -50,9 +50,9 @@ VLI_STATIC_TEST(pointer_range_overflow) {
 
   a *= b;
 
-  BOOST_CHECK_EQUAL(c[0], integer_type(0));
-  BOOST_CHECK_EQUAL(c[1], a);
-  BOOST_CHECK_EQUAL(c[2], integer_type(0));
+  EXPECT_EQ(c[0], integer_type(0));
+  EXPECT_EQ(c[1], a);
+  EXPECT_EQ(c[2], integer_type(0));
 
   delete[] c;
 }
@@ -68,5 +68,5 @@ VLI_STATIC_TEST(multiplies_by_two_not_equal_minus_assign_one) {
   a *= b;
   c -= 1;
 
-  BOOST_CHECK_EQUAL((a == c), true);
+  EXPECT_EQ((a == c), true);
 }

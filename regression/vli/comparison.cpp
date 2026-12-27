@@ -1,8 +1,8 @@
 /*
- *Very Large Integer Library, License - Version 1.0 - May 3rd, 2012
- *
+ *Very Large Integer Library, License - Version 1.1 - 2026
  *Timothee Ewart - University of Geneva,
  *Andreas Hehn - Swiss Federal Institute of technology Zurich.
+ *
  *
  *Permission is hereby granted, free of charge, to any person or organization
  *obtaining a copy of the software and accompanying documentation covered by
@@ -32,58 +32,58 @@
 using namespace vli::test;
 
 VLI_STATIC_TEST(comparison_vli) {
-  BOOST_STATIC_ASSERT(integer_type::numwords > 1);
+  static_assert(integer_type::numwords > 1, "comparison test needs multiple words");
 
   integer_type a(0);
   integer_type b(0);
   integer_type a_orig(a);
   integer_type b_orig(b);
 
-  BOOST_CHECK_EQUAL(a < b, false);
-  BOOST_CHECK_EQUAL(a > b, false);
+  EXPECT_EQ(a < b, false);
+  EXPECT_EQ(a > b, false);
 
-  BOOST_CHECK_EQUAL(a, a_orig);
-  BOOST_CHECK_EQUAL(b, b_orig);
+  EXPECT_EQ(a, a_orig);
+  EXPECT_EQ(b, b_orig);
 
   a[1] = 1;
   a_orig[1] = 1;
   b[1] = 1;
   b_orig[1] = 1;
 
-  BOOST_CHECK_EQUAL(a < b, false);
-  BOOST_CHECK_EQUAL(a > b, false);
+  EXPECT_EQ(a < b, false);
+  EXPECT_EQ(a > b, false);
 
-  BOOST_CHECK_EQUAL(a, a_orig);
-  BOOST_CHECK_EQUAL(b, b_orig);
+  EXPECT_EQ(a, a_orig);
+  EXPECT_EQ(b, b_orig);
 
   b[1] = 2;
   b_orig[1] = 2;
   a[0] = 1;
   a_orig[0] = 1;
 
-  BOOST_CHECK_EQUAL(a < b, true);
-  BOOST_CHECK_EQUAL(b < a, false);
-  BOOST_CHECK_EQUAL(a > b, false);
-  BOOST_CHECK_EQUAL(b > a, true);
+  EXPECT_EQ(a < b, true);
+  EXPECT_EQ(b < a, false);
+  EXPECT_EQ(a > b, false);
+  EXPECT_EQ(b > a, true);
 
-  BOOST_CHECK_EQUAL(a, a_orig);
-  BOOST_CHECK_EQUAL(b, b_orig);
+  EXPECT_EQ(a, a_orig);
+  EXPECT_EQ(b, b_orig);
 
   // How about different signs?
   negate_inplace(b);
   negate_inplace(b_orig);
 
-  BOOST_CHECK_EQUAL(a < b, false);
-  BOOST_CHECK_EQUAL(b < a, true);
-  BOOST_CHECK_EQUAL(a > b, true);
-  BOOST_CHECK_EQUAL(b > a, false);
+  EXPECT_EQ(a < b, false);
+  EXPECT_EQ(b < a, true);
+  EXPECT_EQ(a > b, true);
+  EXPECT_EQ(b > a, false);
 
-  BOOST_CHECK_EQUAL(a, a_orig);
-  BOOST_CHECK_EQUAL(b, b_orig);
+  EXPECT_EQ(a, a_orig);
+  EXPECT_EQ(b, b_orig);
 }
 
 VLI_STATIC_TEST(comparison_int) {
-  BOOST_STATIC_ASSERT(integer_type::numwords > 1);
+  static_assert(integer_type::numwords > 1, "comparison test needs multiple words");
 
   integer_type a(0);
   integer_type a_orig(a);
@@ -91,60 +91,60 @@ VLI_STATIC_TEST(comparison_int) {
   int zero = 0;
   int one = 1;
   int minus_one = -1;
-  BOOST_CHECK_EQUAL(a < zero, false);
-  BOOST_CHECK_EQUAL(a > zero, false);
-  BOOST_CHECK_EQUAL(a < minus_one, false);
-  BOOST_CHECK_EQUAL(a > minus_one, true);
-  BOOST_CHECK_EQUAL(a < one, true);
-  BOOST_CHECK_EQUAL(a > one, false);
+  EXPECT_EQ(a < zero, false);
+  EXPECT_EQ(a > zero, false);
+  EXPECT_EQ(a < minus_one, false);
+  EXPECT_EQ(a > minus_one, true);
+  EXPECT_EQ(a < one, true);
+  EXPECT_EQ(a > one, false);
 
-  BOOST_CHECK_EQUAL(a, a_orig);
-  BOOST_CHECK_EQUAL(zero, 0);
-  BOOST_CHECK_EQUAL(one, 1);
-  BOOST_CHECK_EQUAL(minus_one, -1);
+  EXPECT_EQ(a, a_orig);
+  EXPECT_EQ(zero, 0);
+  EXPECT_EQ(one, 1);
+  EXPECT_EQ(minus_one, -1);
 
   a += 1;
   a_orig += 1;
-  BOOST_CHECK_EQUAL(a < zero, false);
-  BOOST_CHECK_EQUAL(a > zero, true);
-  BOOST_CHECK_EQUAL(a < minus_one, false);
-  BOOST_CHECK_EQUAL(a > minus_one, true);
-  BOOST_CHECK_EQUAL(a < one, false);
-  BOOST_CHECK_EQUAL(a > one, false);
+  EXPECT_EQ(a < zero, false);
+  EXPECT_EQ(a > zero, true);
+  EXPECT_EQ(a < minus_one, false);
+  EXPECT_EQ(a > minus_one, true);
+  EXPECT_EQ(a < one, false);
+  EXPECT_EQ(a > one, false);
 
-  BOOST_CHECK_EQUAL(a, a_orig);
+  EXPECT_EQ(a, a_orig);
 
   negate_inplace(a);
   negate_inplace(a_orig);
-  BOOST_CHECK_EQUAL(a < zero, true);
-  BOOST_CHECK_EQUAL(a > zero, false);
-  BOOST_CHECK_EQUAL(a < minus_one, false);
-  BOOST_CHECK_EQUAL(a > minus_one, false);
-  BOOST_CHECK_EQUAL(a < one, true);
-  BOOST_CHECK_EQUAL(a > one, false);
+  EXPECT_EQ(a < zero, true);
+  EXPECT_EQ(a > zero, false);
+  EXPECT_EQ(a < minus_one, false);
+  EXPECT_EQ(a > minus_one, false);
+  EXPECT_EQ(a < one, true);
+  EXPECT_EQ(a > one, false);
 
-  BOOST_CHECK_EQUAL(a, a_orig);
+  EXPECT_EQ(a, a_orig);
 
   integer_type b(0);
   b[1] = 1;
   integer_type b_orig(b);
-  BOOST_CHECK_EQUAL(b < zero, false);
-  BOOST_CHECK_EQUAL(b > zero, true);
-  BOOST_CHECK_EQUAL(b < minus_one, false);
-  BOOST_CHECK_EQUAL(b > minus_one, true);
-  BOOST_CHECK_EQUAL(b < one, false);
-  BOOST_CHECK_EQUAL(b > one, true);
+  EXPECT_EQ(b < zero, false);
+  EXPECT_EQ(b > zero, true);
+  EXPECT_EQ(b < minus_one, false);
+  EXPECT_EQ(b > minus_one, true);
+  EXPECT_EQ(b < one, false);
+  EXPECT_EQ(b > one, true);
 
-  BOOST_CHECK_EQUAL(b, b_orig);
+  EXPECT_EQ(b, b_orig);
 
   negate_inplace(b);
   negate_inplace(b_orig);
-  BOOST_CHECK_EQUAL(b < zero, true);
-  BOOST_CHECK_EQUAL(b > zero, false);
-  BOOST_CHECK_EQUAL(b < minus_one, true);
-  BOOST_CHECK_EQUAL(b > minus_one, false);
-  BOOST_CHECK_EQUAL(b < one, true);
-  BOOST_CHECK_EQUAL(b > one, false);
+  EXPECT_EQ(b < zero, true);
+  EXPECT_EQ(b > zero, false);
+  EXPECT_EQ(b < minus_one, true);
+  EXPECT_EQ(b > minus_one, false);
+  EXPECT_EQ(b < one, true);
+  EXPECT_EQ(b > one, false);
 
-  BOOST_CHECK_EQUAL(b, b_orig);
+  EXPECT_EQ(b, b_orig);
 }

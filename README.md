@@ -1,46 +1,71 @@
 # Very Large Integer
-VLI is a library written in C++ for high but fixed precision (128 to 512-bit) arithmetic 
-and symbolic polynomials computations. The speed of VLI is achieved by using standard algorithms, 
-but based on a stack allocation approach with highly optimized assembly language core kernels for 
-X86-64 and Power64 architecture. Moreover, VLI performs tunable hybrid CPU/GPU inner product function 
-using OpenMP and NVIDIA® CUDA™ with inline PTX assembly.
+VLI is a C++ library for fixed-width arithmetic (128 to 512-bit) and symbolic polynomial computations.
+It uses stack-allocated integer limbs and SIMD-friendly arithmetic kernels. CPU builds use a portable
+64-bit implementation on x86-64 and Apple ARM64. The optional GPU implementation uses CUDA or Apple
+Metal for supported polynomial inner products.
 
 Contrary to the well know GMP, VLI does not adjust the bit precision during the execution time. 
 VLI can give a great improvement of the performance, as the dynamic size poses a significant overhead 
 and much more optimized implementations are possible with fixed size.
 
-INSTALLING VLI
+## Container Builds
 
-With thousand of lines of assembly langage, the library is limited to X86 and Power64 system. 
-The library has been successfully tested on various system AMD64 (Bulldozer, Istanbul), X86-64 
-(Sandy-Bridge, Westmere) and power system (Power6, Power7, BGQ). The requirements are :
+Linux/Docker:
 
-x86-64 or Power64 architecture
-C++ compiler supporting fully GCC inline assembly langage e.g. GCC, Clang, Intel
-cmake for generating makefile
-boost include and the libraries boot::test and boost::random (Min 1.49)
-CUDA™ NVIDIA® graphic card supporting CUDA™ 4.2 for hybrid inner product only (optional)
-Doxygen to generate the doc (optional)
-GMP for the regression tests (optional)
-makefiles are generated with cmake, if your environment is correctly set up:
-    cd vli
-    mkdir build
-    cd build
-    cmake ..
-If the cmake processing runs well, you may open the cmake options (ccmake .) and plug the GPU, 
-setup install path, regression tests and so on. You can now compile the library. We recommand to compile with -O2.
+```bash
+./scripts/build-docker.sh
+```
 
-    make
+Apple Container:
+
+```bash
+./scripts/build-apple-container.sh
+```
+
+Apple Container runs Linux workloads on macOS and cannot build or execute Apple Metal. Use a native macOS build for Metal. Docker and Apple Container builds use a CPU-only Linux configuration.
+
+The scripts report a clear error if the corresponding runtime is not installed.
+
+## Installing VLI
+
+Requirements:
+
+- C++20-compatible compiler
+- CMake
+- GMP and GoogleTest for regression tests
+- OpenMP for parallel CPU benchmarks (optional)
+- Apple Metal on macOS or CUDA on supported NVIDIA systems (optional)
+
+Native CPU build:
+
+```bash
+cmake -S . -B build \
+  -DVLI_COMPILE_GPU=OFF \
+  -DVLI_COMPILE_METAL=OFF \
+  -DVLI_COMPILE_BENCHMARK=ON \
+  -DVLI_TESTS=ON \
+  -DVLI_MAIN=OFF
+cmake --build build -j2
+ctest --test-dir build -E 'fuzz_test' --output-on-failure
+```
+
+Benchmark example:
+
+```bash
+./build/benchmark/main_order_10 100
+```
     
-When the library is compiled, before installation, we encouraged the execution of the regression
-tests (you need GMP) and the generation of the documentation:
+When the library is compiled, run the static and polynomial regression tests:
 
-    make test
-    make doc
+```bash
+ctest --test-dir build -E 'fuzz_test' --output-on-failure
+```
 
-And you can install (under /usr/local by default) with
+Install under `/usr/local` by default:
 
-    make install
+```bash
+cmake --install build
+```
 
 
 NOMENCLATURE AND TYPES

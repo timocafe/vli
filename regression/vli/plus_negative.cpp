@@ -1,8 +1,8 @@
 /*
- *Very Large Integer Library, License - Version 1.0 - May 3rd, 2012
- *
+ *Very Large Integer Library, License - Version 1.1 - 2026
  *Timothee Ewart - University of Geneva,
  *Andreas Hehn - Swiss Federal Institute of technology Zurich.
+ *
  *
  *Permission is hereby granted, free of charge, to any person or organization
  *obtaining a copy of the software and accompanying documentation covered by
@@ -48,10 +48,10 @@ using namespace vli::test;
 
 //   std::cout << std::hex << c << std::endl;
 
-//   BOOST_CHECK_EQUAL(a, c);
+//   EXPECT_EQ(a, c);
 
 //   // Check that b hasn't changed
-//   BOOST_CHECK_EQUAL(b, b_orig);
+//   EXPECT_EQ(b, b_orig);
 // }
 
 VLI_FUZZABLE_TEST(plus_assign_by_negative_number_minus_assign_equivalence_int) {
@@ -69,8 +69,8 @@ VLI_FUZZABLE_TEST(plus_assign_by_negative_number_minus_assign_equivalence_int) {
   c += (-b);
   std::cout << std::hex << c << std::endl;
 
-  BOOST_CHECK_EQUAL(a, c);
+  EXPECT_EQ(a, c);
 
   // Check that b hasn't changed
-  BOOST_CHECK_EQUAL(b, b_orig);
+  EXPECT_EQ(b, b_orig);
 }

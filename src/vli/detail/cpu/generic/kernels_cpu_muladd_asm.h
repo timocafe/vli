@@ -1,8 +1,8 @@
 /*
- *Very Large Integer Library, License - Version 1.0 - May 3rd, 2012
- *
+ *Very Large Integer Library, License - Version 1.1 - 2026
  *Timothee Ewart - University of Geneva,
  *Andreas Hehn - Swiss Federal Institute of technology Zurich.
+ *
  *
  *Permission is hereby granted, free of charge, to any person or organization
  *obtaining a copy of the software and accompanying documentation covered by
@@ -30,22 +30,98 @@
 #ifndef KERNELS_CPU_GENERIC_MULADD_ASM_H
 #define KERNELS_CPU_GENERIC_MULADD_ASM_H
 
+#include <cstddef>
+#include <cstdint>
+
+#include "vli/detail/cpu/generic/kernels_cpu_add_asm.h"
+#include "vli/detail/cpu/generic/kernels_cpu_mul_asm.h"
+#if defined(__x86_64__) || defined(_M_X64)
+#include "vli/detail/cpu/x86_64/kernels_cpu_mul_asm.h"
+#endif
+
 namespace vli {
 namespace detail {
 
-#if !defined(__aarch64__) && !defined(_M_ARM64)
 template <std::size_t NumWords>
-void muladd(uint64_t* x, uint64_t const* y, uint64_t const* z);
+void muladd(uint64_t* x, uint64_t const* y, uint64_t const* z) {
+  // As in mul(), convolve the original N-word limbs modulo 2^(2N).
+  // This computes the full signed product in two's-complement form without
+  // allocating magnitude copies of Y or Z.
+  const bool y_negative = (y[NumWords - 1] >> 63) != 0;
+  const bool z_negative = (z[NumWords - 1] >> 63) != 0;
 
-#define FUNCTION_mul_add(z, n, unused)                                    \
-  template <>                                                             \
-  void muladd<n + 2>(uint64_t* x, uint64_t const* y, uint64_t const* w) { \
-    mul<n + 2>(x, y, w);                                                  \
+  uint64_t product[2 * NumWords] = {};
+  for (std::size_t i = 0; i < NumWords; ++i) {
+    for (std::size_t j = 0; j < NumWords; ++j) {
+      uint64_t low;
+      uint64_t high;
+      generic_mul128(y[i], z[j], low, high);
+
+      std::size_t position = i + j;
+      uint64_t sum = product[position] + low;
+      uint64_t carry = sum < product[position];
+      product[position] = sum;
+
+      uint64_t sum_high = product[position + 1] + high;
+      uint64_t carry_high = sum_high < product[position + 1];
+      sum = sum_high + carry;
+      carry = carry_high || sum < sum_high;
+      product[position + 1] = sum;
+
+      for (std::size_t k = position + 2; carry != 0 && k < 2 * NumWords; ++k) {
+        sum = product[k] + 1;
+        carry = sum == 0;
+        product[k] = sum;
+      }
+    }
   }
 
-BOOST_PP_REPEAT(VLI_THREE, FUNCTION_mul_add, ~)
+  // Correct the unsigned convolution for each negative sign extension:
+  // P -= Z << N for negative Y, and P -= Y << N for negative Z.
+  // The corrections stay in the high N limbs, preserving the low result.
+  if (y_negative) {
+    helper_inline_sub<NumWords>::inline_sub(product + NumWords, z);
+  }
 
-#undef FUNCTION_mul_add
+  if (z_negative) {
+    helper_inline_sub<NumWords>::inline_sub(product + NumWords, y);
+  }
+
+  helper_inline_add<2 * NumWords>::inline_add(x, product);
+}
+
+#if defined(__x86_64__) || defined(_M_X64)
+template <>
+inline void muladd<2>(uint64_t* x, uint64_t const* y, uint64_t const* z) {
+  mul<2>(x, y, z);
+}
+
+template <>
+inline void muladd<3>(uint64_t* x, uint64_t const* y, uint64_t const* z) {
+  mul<3>(x, y, z);
+}
+
+template <>
+inline void muladd<4>(uint64_t* x, uint64_t const* y, uint64_t const* z) {
+  mul<4>(x, y, z);
+}
+#endif
+
+#if defined(__aarch64__) || defined(_M_ARM64)
+template <>
+inline void muladd<2>(uint64_t* x, uint64_t const* y, uint64_t const* z) {
+  muladd_arm64_128(x, y, z);
+}
+
+template <>
+inline void muladd<3>(uint64_t* x, uint64_t const* y, uint64_t const* z) {
+  muladd_arm64_192(x, y, z);
+}
+
+template <>
+inline void muladd<4>(uint64_t* x, uint64_t const* y, uint64_t const* z) {
+  muladd_arm64_256(x, y, z);
+}
 #endif
 
 }  // namespace detail

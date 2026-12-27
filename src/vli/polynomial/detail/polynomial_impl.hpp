@@ -1,7 +1,8 @@
 /*
- *Very Large Integer Library, License - Version 1.0 - May 3rd, 2012
- *
+ *Very Large Integer Library, License - Version 1.1 - 2026
+ *Timothee Ewart - University of Geneva,
  *Andreas Hehn - Swiss Federal Institute of technology Zurich.
+ *
  *
  *Permission is hereby granted, free of charge, to any person or organization
  *obtaining a copy of the software and accompanying documentation covered by
@@ -30,9 +31,9 @@
 #define VLI_POLYNOMIAL_IMPL_HPP
 
 #include <algorithm>
-#include <boost/utility/enable_if.hpp>
 #include <cassert>
 #include <ostream>
+#include <type_traits>
 #include <vli/polynomial/detail/storage.hpp>
 #include <vli/polynomial/polynomial_traits.hpp>
 
@@ -185,12 +186,12 @@ struct loop_helper<polynomial<Coeff, max_order_combined<Order>, Var0, Var1, Var2
 // simple helper functions
 //
 template <class Coeff, class MaxOrder, class Var0, class Var1, class Var2, class Var3>
-void init(POLYNOMIAL_CLASS& p, boost::false_type dummy) {
+void init(POLYNOMIAL_CLASS& p, std::false_type dummy) {
   // This is a non fundamental type -> it will be default constructed
 }
 
 template <class Coeff, class MaxOrder, class Var0, class Var1, class Var2, class Var3>
-void init(POLYNOMIAL_CLASS& p, boost::true_type dummy) {
+void init(POLYNOMIAL_CLASS& p, std::true_type dummy) {
   // This is a fundamental type (e.g. unsigned int, double, ...) -> we have to initalize
   using std::fill;
   fill(p.begin(), p.end(), Coeff(0));
@@ -220,7 +221,7 @@ void additive_op_assign(POLYNOMIAL_CLASS& p, Coeff const& c, Operation op) {
 template <class Coeff, class MaxOrder, class Var0, class Var1, class Var2, class Var3,
           class Operation>
 void additive_op_assign(POLYNOMIAL_CLASS& p,
-                        typename boost::disable_if<boost::is_same<Coeff, int>, int>::type a,
+                        typename std::enable_if<!std::is_same<Coeff, int>::value, int>::type a,
                         Operation op) {
   op(*p.begin(), a);
 }
@@ -230,13 +231,6 @@ template <class Coeff, class MaxOrder, class Var0, class Var1, class Var2, class
 void multiplicative_op_assign(POLYNOMIAL_CLASS& p, Coeff2 const& c, Operation op) {
   for (typename POLYNOMIAL_CLASS::iterator it = p.begin(); it != p.end(); ++it) op(*it, c);
 }
-
-//    template <class Coeff, class MaxOrder, class Var0, class Var1, class Var2, class Var3, class
-//    Operation> void multiplicative_op_assign(POLYNOMIAL_CLASS& p, typename
-//    boost::enable_if<boost::is_same<Coeff,int>,int>::type a, Operation op) {
-//        for(typename iterator<POLYNOMIAL_CLASS>::type it=p.begin(); it != p.end(); ++it)
-//            op(*it, a);
-//    }
 
 template <class Polynomial>
 struct print_helper {

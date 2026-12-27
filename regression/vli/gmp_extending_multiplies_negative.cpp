@@ -1,8 +1,8 @@
 /*
- *Very Large Integer Library, License - Version 1.0 - May 3rd, 2012
- *
+ *Very Large Integer Library, License - Version 1.1 - 2026
  *Timothee Ewart - University of Geneva,
  *Andreas Hehn - Swiss Federal Institute of technology Zurich.
+ *
  *
  *Permission is hereby granted, free of charge, to any person or organization
  *obtaining a copy of the software and accompanying documentation covered by
@@ -50,10 +50,10 @@ VLI_FUZZABLE_TEST(gmp_extending_multiplies_negative) {
   multiply_extend(d, b, a);
   mpz_class cgmp = agmp * bgmp;
 
-  BOOST_CHECK_EQUAL(mpz_class(c), cgmp);
-  BOOST_CHECK_EQUAL(d, c);
-  BOOST_CHECK_EQUAL(a, a_orig);
-  BOOST_CHECK_EQUAL(b, b_orig);
+  EXPECT_EQ(mpz_class(c), cgmp);
+  EXPECT_EQ(d, c);
+  EXPECT_EQ(a, a_orig);
+  EXPECT_EQ(b, b_orig);
 }
 
 VLI_FUZZABLE_TEST(gmp_extending_multiplies_double_negative) {
@@ -72,7 +72,7 @@ VLI_FUZZABLE_TEST(gmp_extending_multiplies_double_negative) {
   multiply_extend(c, a, b);
   mpz_class cgmp = agmp * bgmp;
 
-  BOOST_CHECK_EQUAL(mpz_class(c), cgmp);
-  BOOST_CHECK_EQUAL(a, a_orig);
-  BOOST_CHECK_EQUAL(b, b_orig);
+  EXPECT_EQ(mpz_class(c), cgmp);
+  EXPECT_EQ(a, a_orig);
+  EXPECT_EQ(b, b_orig);
 }

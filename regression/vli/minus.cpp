@@ -1,8 +1,8 @@
 /*
- *Very Large Integer Library, License - Version 1.0 - May 3rd, 2012
- *
+ *Very Large Integer Library, License - Version 1.1 - 2026
  *Timothee Ewart - University of Geneva,
  *Andreas Hehn - Swiss Federal Institute of technology Zurich.
+ *
  *
  *Permission is hereby granted, free of charge, to any person or organization
  *obtaining a copy of the software and accompanying documentation covered by
@@ -42,14 +42,14 @@ VLI_FUZZABLE_TEST(minus_assign_minus_equivalence) {
   a -= b;
   std::cout << std::hex << a << std::endl;
   std::cout << std::hex << ab << std::endl;
-  BOOST_CHECK_EQUAL(a, ab);
+  EXPECT_EQ(a, ab);
   negate_inplace(a);
-  BOOST_CHECK_EQUAL(a, ba);
+  EXPECT_EQ(a, ba);
 
   std::cout << std::hex << ba << std::endl;
 
   // Check that b hasn't changed
-  BOOST_CHECK_EQUAL(b, b_orig);
+  EXPECT_EQ(b, b_orig);
 }
 
 // VLI_FUZZABLE_TEST(minus_assign_minus_equivalence_int) {
@@ -62,18 +62,18 @@ VLI_FUZZABLE_TEST(minus_assign_minus_equivalence) {
 
 //   integer_type ab = a - b;
 //   a -= b;
-//   BOOST_CHECK_EQUAL(a, ab);
+//   EXPECT_EQ(a, ab);
 
 //   // Check that b hasn't changed
-//   BOOST_CHECK_EQUAL(b, b_orig);
+//   EXPECT_EQ(b, b_orig);
 
 //   // b become negative
 //   b = -b;
 //   ab = a - b;
 //   a -= b;
-//   BOOST_CHECK_EQUAL(a, ab);
+//   EXPECT_EQ(a, ab);
 
-//   BOOST_CHECK_EQUAL(b, -b_orig);
+//   EXPECT_EQ(b, -b_orig);
 // }
 
 // VLI_STATIC_TEST(minus_assign_borrow) {
@@ -86,5 +86,5 @@ VLI_FUZZABLE_TEST(minus_assign_minus_equivalence) {
 //   for (std::size_t i(0); i < integer_type::numwords - 1; ++i)
 //     c[i] = static_cast<integer_type::value_type>(-1);
 
-//   BOOST_CHECK_EQUAL(a, c);
+//   EXPECT_EQ(a, c);
 // }

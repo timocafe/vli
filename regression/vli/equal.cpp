@@ -1,8 +1,8 @@
 /*
- *Very Large Integer Library, License - Version 1.0 - May 3rd, 2012
- *
+ *Very Large Integer Library, License - Version 1.1 - 2026
  *Timothee Ewart - University of Geneva,
  *Andreas Hehn - Swiss Federal Institute of technology Zurich.
+ *
  *
  *Permission is hereby granted, free of charge, to any person or organization
  *obtaining a copy of the software and accompanying documentation covered by
@@ -37,12 +37,12 @@ VLI_STATIC_TEST(equal_operator) {
 
   for (integer_type::size_type i = 0; i < integer_type::numwords; ++i) {
     b[i] = 1;
-    BOOST_CHECK_EQUAL((a == b), false);
-    BOOST_CHECK_EQUAL((a != b), true);
+    EXPECT_EQ((a == b), false);
+    EXPECT_EQ((a != b), true);
     b[i] = 0;
   }
 
-  BOOST_CHECK_EQUAL(a, b);
-  BOOST_CHECK_EQUAL((a == b), true);
-  BOOST_CHECK_EQUAL((a != b), false);
+  EXPECT_EQ(a, b);
+  EXPECT_EQ((a == b), true);
+  EXPECT_EQ((a != b), false);
 }

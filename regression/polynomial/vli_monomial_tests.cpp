@@ -1,8 +1,8 @@
 /*
- *Very Large Integer Library, License - Version 1.0 - May 3rd, 2012
- *
+ *Very Large Integer Library, License - Version 1.1 - 2026
  *Timothee Ewart - University of Geneva,
  *Andreas Hehn - Swiss Federal Institute of technology Zurich.
+ *
  *
  *Permission is hereby granted, free of charge, to any person or organization
  *obtaining a copy of the software and accompanying documentation covered by
@@ -27,10 +27,11 @@
  *DEALINGS IN THE SOFTWARE.
  */
 
-#define BOOST_TEST_MODULE vli_cpu
 #include <gmpxx.h>
+#include <gtest/gtest.h>
 
-#include <boost/test/unit_test.hpp>
+#include <tuple>
+#include <type_traits>
 
 #include "vli/config.hpp"
 #include "vli/polynomial/monomial.hpp"
@@ -39,34 +40,42 @@
 
 using vli::monomial;
 
-typedef boost::mpl::list<double, int, vli::vli<128>, vli::vli<256>> types;
+typedef ::testing::Types<double, int, vli::integer<128>, vli::integer<256>> types;
+
+template <typename T>
+class MonomialTest : public ::testing::Test {};
+
+TYPED_TEST_SUITE(MonomialTest, types);
 
 //
 // FIXME rewrite!!!!!
 //
-BOOST_AUTO_TEST_CASE_TEMPLATE(constructor, T, types) {
+TYPED_TEST(MonomialTest, constructor) {
+  typedef TypeParam T;
   monomial<T, vli::var<'x'>> ma;
   monomial<T, vli::var<'x'>> mb(0, 0);
-  BOOST_CHECK_EQUAL(ma, mb);
+  EXPECT_EQ(ma, mb);
 
   monomial<T, vli::var<'x'>> mc(1, 2);
   monomial<T, vli::var<'x'>> md(2, 1);
 
-  BOOST_CHECK_EQUAL(mc == md, false);
+  EXPECT_EQ(mc == md, false);
 }
 
-BOOST_AUTO_TEST_CASE_TEMPLATE(copy_constructor, T, types) {
+TYPED_TEST(MonomialTest, copy_constructor) {
+  typedef TypeParam T;
   monomial<T, vli::var<'x'>> ma;
   monomial<T, vli::var<'x'>> mb(8, 5);
   monomial<T, vli::var<'x'>> mc(mb);
-  BOOST_CHECK_EQUAL(mb, mc);
-  BOOST_CHECK_EQUAL(ma == mc, false);
+  EXPECT_EQ(mb, mc);
+  EXPECT_EQ(ma == mc, false);
 
   exponent(mc, vli::var<'x'>()) = 1;
-  BOOST_CHECK_EQUAL(mb == mc, false);
+  EXPECT_EQ(mb == mc, false);
 }
 
-BOOST_AUTO_TEST_CASE_TEMPLATE(multiply_by_vli, T, types) {
+TYPED_TEST(MonomialTest, multiply_by_vli) {
+  typedef TypeParam T;
   T a;
   fill_random(a, Vli::size - 1);
   T a_orig(a);
@@ -75,19 +84,20 @@ BOOST_AUTO_TEST_CASE_TEMPLATE(multiply_by_vli, T, types) {
 
   monomial<T, vli::var<'x'>> mb = ma * a;
   monomial<T, vli::var<'x'>> mc = a * ma;
-  BOOST_CHECK_EQUAL(ma, ma_orig);
+  EXPECT_EQ(ma, ma_orig);
 
   ma *= a;
-  BOOST_CHECK_EQUAL(ma, mb);
-  BOOST_CHECK_EQUAL(ma, mc);
+  EXPECT_EQ(ma, mb);
+  EXPECT_EQ(ma, mc);
 
-  BOOST_CHECK_EQUAL(ma == ma_orig, false);
-  BOOST_CHECK_EQUAL(ma.c_, a);
+  EXPECT_EQ(ma == ma_orig, false);
+  EXPECT_EQ(ma.c_, a);
 
-  BOOST_CHECK_EQUAL(a, a_orig);
+  EXPECT_EQ(a, a_orig);
 }
 
-BOOST_AUTO_TEST_CASE_TEMPLATE(multiply_by_int, T, types) {
+TYPED_TEST(MonomialTest, multiply_by_int) {
+  typedef TypeParam T;
   int a = 10;
   int a_orig(a);
   monomial<T, vli::var<'x'>> ma(5, 7);
@@ -95,14 +105,14 @@ BOOST_AUTO_TEST_CASE_TEMPLATE(multiply_by_int, T, types) {
 
   monomial<T, vli::var<'x'>> mb = ma * a;
   monomial<T, vli::var<'x'>> mc = a * ma;
-  BOOST_CHECK_EQUAL(ma, ma_orig);
+  EXPECT_EQ(ma, ma_orig);
 
   ma *= a;
-  BOOST_CHECK_EQUAL(ma, mb);
-  BOOST_CHECK_EQUAL(ma, mc);
+  EXPECT_EQ(ma, mb);
+  EXPECT_EQ(ma, mc);
 
-  BOOST_CHECK_EQUAL(ma == ma_orig, false);
-  BOOST_CHECK_EQUAL(ma.c_, Vli(a));
+  EXPECT_EQ(ma == ma_orig, false);
+  EXPECT_EQ(ma.c_, Vli(a));
 
-  BOOST_CHECK_EQUAL(a, a_orig);
+  EXPECT_EQ(a, a_orig);
 }

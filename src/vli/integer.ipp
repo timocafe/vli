@@ -1,8 +1,8 @@
 /*
- *Very Large Integer Library, License - Version 1.0 - May 3rd, 2012
- *
+ *Very Large Integer Library, License - Version 1.1 - 2026
  *Timothee Ewart - University of Geneva,
  *Andreas Hehn - Swiss Federal Institute of technology Zurich.
+ *
  *
  *Permission is hereby granted, free of charge, to any person or organization
  *obtaining a copy of the software and accompanying documentation covered by
@@ -43,7 +43,8 @@ struct gmp_convert_helper {
     // GMP doesn't work with unsigned long longs, but only with unsigned int64_t.
     // Hence we will cast to unsigned int64_t manually,
     // given that sizeof(unsigned long long) == sizeof(unsigned int64_t).
-    BOOST_STATIC_ASSERT(sizeof(typename integer<NumBits>::value_type) == sizeof(unsigned long int));
+    static_assert(sizeof(typename integer<NumBits>::value_type) == sizeof(unsigned long int),
+                  "GMP limb size mismatch");
     bool const neg = a.is_negative();
     if (neg) negate_inplace(a);
     GMPClass result(0);
@@ -127,7 +128,7 @@ bool integer<NumBits>::operator<(integer const& integer_a) const {
 template <std::size_t NumBits>
 bool integer<NumBits>::operator<=(integer const& integer_a) const {
   integer tmp(*this);
-  return ((tmp -= integer_a).is_negative() | (*this == integer_a));
+  return ((tmp -= integer_a).is_negative() || (*this == integer_a));
 }
 
 template <std::size_t NumBits>
@@ -154,15 +155,13 @@ bool integer<NumBits>::operator>(int64_t i) const {
 
 template <std::size_t NumBits>
 bool integer<NumBits>::is_zero() const {
-  bool result = (data_[0] == 0);
-  for (std::size_t i = 1; i < numwords; ++i) result &= (data_[i] == 0);
-  return result;
+  return std::all_of(begin(), end(), [](value_type limb) { return limb == 0; });
 }
 
 // c - negative number
 template <std::size_t NumBits>
 void integer<NumBits>::negate() {
-  std::transform(begin(), end(), begin(), [](value_type v) { return ~v; });  // std::bit_not c++14
+  std::transform(begin(), end(), begin(), std::bit_not<value_type>{});
   (*this) += 1;
 }
 
@@ -184,7 +183,7 @@ integer<NumBits>& integer<NumBits>::operator=(int64_t const num) {
 template <std::size_t NumBits>
 integer<NumBits>& integer<NumBits>::operator>>=(int64_t const a) {
   assert(a >= 0);
-  assert(a < 64);
+  assert(a < std::numeric_limits<value_type>::digits);
   for (size_type i = 0; i < numwords - 1; ++i) {
     data_[i] >>= a;
     data_[i] |= (data_[i + 1] << (std::numeric_limits<value_type>::digits - a));
@@ -195,14 +194,14 @@ integer<NumBits>& integer<NumBits>::operator>>=(int64_t const a) {
   // We rely on the implementation-defined >>= operator for negative long ints
   // to fill the most significant part with 1 (only for negative values)
   assert(-1l >> 1 == -1l);
-  reinterpret_cast<boost::int64_t&>(data_[numwords - 1]) >>= a;
+  reinterpret_cast<int64_t&>(data_[numwords - 1]) >>= a;
   return *this;
 }
 
 template <std::size_t NumBits>
 integer<NumBits>& integer<NumBits>::operator<<=(int64_t const a) {
   assert(a >= 0);
-  assert(a < 64);
+  assert(a < std::numeric_limits<value_type>::digits);
   for (size_type i = numwords - 1; i > 0; --i) {
     data_[i] <<= a;
     data_[i] |= (data_[i - 1] >> (std::numeric_limits<value_type>::digits - a));
@@ -231,84 +230,66 @@ integer<NumBits>& integer<NumBits>::operator&=(integer const& integer_a) {
 
 // integer_a %/= integer_b
 template <std::size_t NumBits>
-void quotient_helper(integer<NumBits> const& integer_b, integer<NumBits>& integer_quotient,
-                     integer<NumBits>& integer_rest) {
-  integer<NumBits> tmp(integer_b);
-  integer<NumBits> tmp_quotient(1);
+void divide_magnitudes(integer<NumBits> const& dividend, integer<NumBits> const& divisor,
+                       integer<NumBits>& quotient, integer<NumBits>& remainder) {
+  quotient = integer<NumBits>(0);
+  remainder = integer<NumBits>(0);
 
-  if (integer_rest >= tmp) {
-    while (integer_rest >= tmp) {
-      tmp <<= 1;
-      tmp_quotient <<= 1;
+  for (std::size_t bit = NumBits; bit > 0; --bit) {
+    remainder <<= 1;
+
+    constexpr std::size_t word_digits =
+        std::numeric_limits<typename integer<NumBits>::value_type>::digits;
+    std::size_t word = (bit - 1) / word_digits;
+    std::size_t offset = (bit - 1) % word_digits;
+    if ((dividend[word] >> offset) & 1) remainder += static_cast<int64_t>(1);
+
+    if (remainder >= divisor) {
+      remainder -= divisor;
+      std::size_t quotient_word = (bit - 1) / word_digits;
+      std::size_t quotient_offset = (bit - 1) % word_digits;
+      quotient[quotient_word] |= typename integer<NumBits>::value_type(1) << quotient_offset;
     }
-
-    tmp >>= 1;
-    tmp_quotient >>= 1;
-    integer_quotient |= tmp_quotient;
-
-    integer_rest -= tmp;
-  } else {
-    return;
   }
-  quotient_helper(integer_b, integer_quotient, integer_rest);
 }
 
-// Saint HPC forgives me
 template <std::size_t NumBits>
 integer<NumBits>& integer<NumBits>::operator%=(integer<NumBits> integer_a) {
   if (integer_a.is_zero()) throw integer_division_by_zero_error();
 
-  bool const sign_this = this->is_negative();
-  bool const sign_integer_a = integer_a.is_negative();
+  bool const dividend_negative = this->is_negative();
+  bool const divisor_negative = integer_a.is_negative();
 
-  if (sign_this) this->negate();
+  if (dividend_negative) this->negate();
+  if (divisor_negative) integer_a.negate();
 
-  if (sign_integer_a) integer_a.negate();
+  integer<NumBits> quotient;
+  integer<NumBits> remainder;
+  divide_magnitudes(*this, integer_a, quotient, remainder);
 
-  integer<NumBits> tmp(integer_a);
-
-  while (*this >= tmp) tmp <<= 1;
-
-  while (*this >= integer_a) {
-    tmp >>= 1;
-    if (tmp <= *this) *this -= tmp;
-  }
-
-  if (sign_this ^ sign_integer_a) {
-    this->negate();
-    /* say gmp convention is correct
-    if(sign_this)
-        (*this) = integer_a - (*this);*/
-  }
+  *this = remainder;
+  if (dividend_negative) this->negate();
 
   return *this;
 }
 
-// Saint HPC forgives me
 template <std::size_t NumBits>
 integer<NumBits>& integer<NumBits>::operator/=(integer<NumBits> integer_a) {
   if (integer_a.is_zero()) throw integer_division_by_zero_error();
 
-  bool const sign_this = this->is_negative();
-  bool const sign_integer_a = integer_a.is_negative();
+  bool const dividend_negative = this->is_negative();
+  bool const divisor_negative = integer_a.is_negative();
 
-  if (sign_this) this->negate();
+  if (dividend_negative) this->negate();
+  if (divisor_negative) integer_a.negate();
 
-  if (sign_integer_a) integer_a.negate();
+  integer<NumBits> quotient;
+  integer<NumBits> remainder;
+  divide_magnitudes(*this, integer_a, quotient, remainder);
 
-  integer<NumBits> integer_rest(*this);
-  *this ^= *this;  // flush to 0
-  quotient_helper(integer_a, *this, integer_rest);
+  *this = quotient;
+  if (dividend_negative ^ divisor_negative) this->negate();
 
-  if (sign_this ^ sign_integer_a) this->negate();
-  /* say gmp convention is correct
-    if(sign_this){
-    (*this).negate();
-    (*this)-=1;
-  }
-  if(sign_integer_a)
-    (*this).negate();
-  }*/
   return *this;
 }
 

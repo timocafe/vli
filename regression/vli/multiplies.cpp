@@ -1,8 +1,8 @@
 /*
- *Very Large Integer Library, License - Version 1.0 - May 3rd, 2012
- *
+ *Very Large Integer Library, License - Version 1.1 - 2026
  *Timothee Ewart - University of Geneva,
  *Andreas Hehn - Swiss Federal Institute of technology Zurich.
+ *
  *
  *Permission is hereby granted, free of charge, to any person or organization
  *obtaining a copy of the software and accompanying documentation covered by
@@ -42,11 +42,11 @@ VLI_FUZZABLE_TEST(multiplies_assign_multiplies_equivalence) {
   integer_type ba = b * a;
   a *= b;
 
-  BOOST_CHECK_EQUAL(a, ab);
-  BOOST_CHECK_EQUAL(a, ba);
+  EXPECT_EQ(a, ab);
+  EXPECT_EQ(a, ba);
 
   // Check that b hasn't changed
-  BOOST_CHECK_EQUAL(b, b_orig);
+  EXPECT_EQ(b, b_orig);
 }
 
 VLI_FUZZABLE_TEST(multiplies_assign_multiplies_equivalence_int) {
@@ -61,11 +61,11 @@ VLI_FUZZABLE_TEST(multiplies_assign_multiplies_equivalence_int) {
   integer_type ba = b * a;
   a *= b;
 
-  BOOST_CHECK_EQUAL(a, ab);
-  BOOST_CHECK_EQUAL(a, ba);
+  EXPECT_EQ(a, ab);
+  EXPECT_EQ(a, ba);
 
   // Check that b hasn't changed
-  BOOST_CHECK_EQUAL(b, b_orig);
+  EXPECT_EQ(b, b_orig);
 }
 
 VLI_STATIC_TEST(multiplies_plus_relation_int) {
@@ -76,10 +76,10 @@ VLI_STATIC_TEST(multiplies_plus_relation_int) {
   integer_type b = a + a + a;
   integer_type c = a * 3;
 
-  BOOST_CHECK_EQUAL(c, b);
+  EXPECT_EQ(c, b);
 
   // Check that a hasn't changed
-  BOOST_CHECK_EQUAL(a, a_orig);
+  EXPECT_EQ(a, a_orig);
 }
 
 VLI_STATIC_TEST(multiplies_plus_relation) {
@@ -91,10 +91,10 @@ VLI_STATIC_TEST(multiplies_plus_relation) {
   integer_type b = a + a + a;
   integer_type c = a * integer_type(3);
 
-  BOOST_CHECK_EQUAL(c, b);
+  EXPECT_EQ(c, b);
 
   // Check that a hasn't changed
-  BOOST_CHECK_EQUAL(a, a_orig);
+  EXPECT_EQ(a, a_orig);
 }
 
 VLI_STATIC_TEST(multiplies_carry_int) {
@@ -113,7 +113,7 @@ VLI_STATIC_TEST(multiplies_carry_int) {
 
   c[integer_type::numwords - 1] = 1;
 
-  BOOST_CHECK_EQUAL(a, c);
+  EXPECT_EQ(a, c);
 }
 
 VLI_STATIC_TEST(multiplies_carry) {
@@ -133,5 +133,5 @@ VLI_STATIC_TEST(multiplies_carry) {
 
   c[integer_type::numwords - 1] = 1;
 
-  BOOST_CHECK_EQUAL(a, c);
+  EXPECT_EQ(a, c);
 }

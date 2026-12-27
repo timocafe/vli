@@ -1,15 +1,13 @@
-// system and boost
+// system
 #include <gmpxx.h>
 #include <time.h>
 
-#include <boost/mpl/for_each.hpp>
 #include <chrono>
 #include <fstream>
 #include <iomanip>
 #include <iostream>
 #include <string>
 
-#include "boost/lexical_cast.hpp"
 #include "misc.hpp"
 #include "tools.h"
 #include "vli/integer.hpp"
@@ -104,43 +102,6 @@ typedef vli::polynomial<vli_type_cpu_256, vli::max_order_combined<__ORDER__>, vl
                         vli::var<'y'>, vli::var<'z'>, vli::var<'w'>>
     polynomial_type_combined_xyzw_256;
 
-typedef boost::mpl::vector<polynomial_type_each_xyz_128
-                           //                          polynomial_type_each_xy_128,
-                           //                          polynomial_type_each_x_128
-                           //                            polynomial_type_each_xyzw_128// buffer can
-                           //                            be too large cpu/gpu, be cautious
-                           >
-    polynomial_list_128_each;
-
-typedef boost::mpl::vector<
-    //                          polynomial_type_combined_xyzw_128,
-    polynomial_type_combined_xyz_128, polynomial_type_combined_xy_128,
-    polynomial_type_combined_x_128>
-    polynomial_list_128_combined;
-
-typedef boost::mpl::vector<
-    //                         polynomial_type_each_xyzw_192
-    polynomial_type_each_xyz_192, polynomial_type_each_xy_192, polynomial_type_each_x_192>
-    polynomial_list_192_each;
-
-typedef boost::mpl::vector<
-    //                        polynomial_type_combined_xyzw_192,
-    polynomial_type_combined_xyz_192, polynomial_type_combined_xy_192,
-    polynomial_type_combined_x_192>
-    polynomial_list_192_combined;
-
-typedef boost::mpl::vector<
-    //   polynomial_type_each_xyzw_256// buffer can be too large cpu/gpu, be
-    //   cautious
-    polynomial_type_each_xyz_256, polynomial_type_each_xy_256, polynomial_type_each_x_256>
-    polynomial_list_256_each;
-
-typedef boost::mpl::vector<
-    //                          polynomial_type_combined_xyzw_256,
-    polynomial_type_combined_xyz_256, polynomial_type_combined_xy_256,
-    polynomial_type_combined_x_256>
-    polynomial_list_256_combined;
-
 struct test_case {
   template <typename Polynomial>
   void operator()(Polynomial const&) {
@@ -210,8 +171,17 @@ struct test_case {
 };
 
 int main(int argc, char* argv[]) {
+  if (argc < 2) {
+    std::cerr << "usage: " << argv[0] << " <vector-size>\n";
+    return 1;
+  }
   size_benchmark = atoi(argv[1]);
-  boost::mpl::for_each<polynomial_list_128_each>(test_case());
+  std::cout << "128-bit coefficients: ";
+  test_case()(polynomial_type_each_xyz_128());
+  std::cout << "192-bit coefficients: ";
+  test_case()(polynomial_type_each_xyz_192());
+  std::cout << "256-bit coefficients: ";
+  test_case()(polynomial_type_each_xyz_256());
   /*
         std::cout << " -------ASCII ART ^_^'
      ---------------------------------------------------------------------------------------------------------------------------------------------------------

@@ -1,0 +1,6 @@
+services:
+  vli-cpu:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: vli-cpu

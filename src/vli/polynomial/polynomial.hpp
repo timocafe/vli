@@ -1,7 +1,8 @@
 /*
- *Very Large Integer Library, License - Version 1.0 - May 3rd, 2012
- *
+ *Very Large Integer Library, License - Version 1.1 - 2026
+ *Timothee Ewart - University of Geneva,
  *Andreas Hehn - Swiss Federal Institute of technology Zurich.
+ *
  *
  *Permission is hereby granted, free of charge, to any person or organization
  *obtaining a copy of the software and accompanying documentation covered by
@@ -28,7 +29,7 @@
 #ifndef VLI_POLYNOMIAL_HPP
 #define VLI_POLYNOMIAL_HPP
 // clang-format off
-#include <boost/type_traits/is_fundamental.hpp>
+#include <type_traits>
 #include <vli/polynomial/monomial.hpp>
 #include <vli/polynomial/numeric.hpp>
 #include <vli/polynomial/polynomial_traits.hpp>
@@ -84,17 +85,16 @@ class polynomial : public detail::storage<
      If the coefficients are fundamentals type (int, double, ...), the coefficients will be
   initialize to 0 else nothing
   */
-  polynomial() { detail::init(*this, typename boost::is_fundamental<value_type>::type()); }
+  polynomial() { detail::init(*this, typename std::is_fundamental<value_type>::type()); }
 
   /**
   \brief  Constructor with funcamental type or third-party library
   */
   template <class T>
   explicit polynomial(
-      T const& v,
-      typename boost::enable_if_c<boost::is_same<T, int>::value ||
-                                  boost::is_same<T, value_type>::value>::type* dummy = 0) {
-    detail::init(*this, typename boost::is_fundamental<value_type>::type());
+      T const& v, typename std::enable_if<std::is_same<T, int>::value ||
+                                          std::is_same<T, value_type>::value>::type* dummy = 0) {
+    detail::init(*this, typename std::is_fundamental<value_type>::type());
     base_type::operator[](0) = static_cast<value_type>(v);
   }
 

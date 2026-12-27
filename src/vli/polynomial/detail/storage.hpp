@@ -1,7 +1,8 @@
 /*
- *Very Large Integer Library, License - Version 1.0 - May 3rd, 2012
- *
+ *Very Large Integer Library, License - Version 1.1 - 2026
+ *Timothee Ewart - University of Geneva,
  *Andreas Hehn - Swiss Federal Institute of technology Zurich.
+ *
  *
  *Permission is hereby granted, free of charge, to any person or organization
  *obtaining a copy of the software and accompanying documentation covered by
@@ -29,13 +30,9 @@
 #ifndef VLI_POLYNOMIAL_STORAGE_HPP
 #define VLI_POLYNOMIAL_STORAGE_HPP
 
-#include <boost/array.hpp>
-#include <boost/mpl/contains.hpp>
-#include <boost/mpl/vector.hpp>
-#include <boost/static_assert.hpp>
-#include <boost/type_traits/is_same.hpp>
-#include <boost/utility/enable_if.hpp>
+#include <array>
 #include <cassert>
+#include <type_traits>
 #include <vli/polynomial/detail/helpers.hpp>
 #include <vli/polynomial/polynomial_traits.hpp>
 
@@ -89,37 +86,37 @@ inline unsigned int const& exponent(element_descriptor_impl<Var0, Var1, Var2, Va
 }
 
 template <class Var0, class Var1, class Var2, class Var3>
-inline typename boost::disable_if<boost::is_same<Var1, no_variable>, unsigned int&>::type exponent(
-    element_descriptor_impl<Var0, Var1, Var2, Var3>& e, Var1 dummy) {
+inline typename std::enable_if<!std::is_same<Var1, no_variable>::value, unsigned int&>::type
+exponent(element_descriptor_impl<Var0, Var1, Var2, Var3>& e, Var1 dummy) {
   return e.var1.exp;
 }
 
 template <class Var0, class Var1, class Var2, class Var3>
-inline typename boost::disable_if<boost::is_same<Var1, no_variable>, unsigned int const&>::type
+inline typename std::enable_if<!std::is_same<Var1, no_variable>::value, unsigned int const&>::type
 exponent(element_descriptor_impl<Var0, Var1, Var2, Var3> const& e, Var1 dummy) {
   return e.var1.exp;
 }
 
 template <class Var0, class Var1, class Var2, class Var3>
-inline typename boost::disable_if<boost::is_same<Var2, no_variable>, unsigned int&>::type exponent(
-    element_descriptor_impl<Var0, Var1, Var2, Var3>& e, Var2 dummy) {
+inline typename std::enable_if<!std::is_same<Var2, no_variable>::value, unsigned int&>::type
+exponent(element_descriptor_impl<Var0, Var1, Var2, Var3>& e, Var2 dummy) {
   return e.var2.exp;
 }
 
 template <class Var0, class Var1, class Var2, class Var3>
-inline typename boost::disable_if<boost::is_same<Var2, no_variable>, unsigned int const&>::type
+inline typename std::enable_if<!std::is_same<Var2, no_variable>::value, unsigned int const&>::type
 exponent(element_descriptor_impl<Var0, Var1, Var2, Var3> const& e, Var2 dummy) {
   return e.var2.exp;
 }
 
 template <class Var0, class Var1, class Var2, class Var3>
-inline typename boost::disable_if<boost::is_same<Var3, no_variable>, unsigned int&>::type exponent(
-    element_descriptor_impl<Var0, Var1, Var2, Var3>& e, Var3 dummy) {
+inline typename std::enable_if<!std::is_same<Var3, no_variable>::value, unsigned int&>::type
+exponent(element_descriptor_impl<Var0, Var1, Var2, Var3>& e, Var3 dummy) {
   return e.var3.exp;
 }
 
 template <class Var0, class Var1, class Var2, class Var3>
-inline typename boost::disable_if<boost::is_same<Var3, no_variable>, unsigned int const&>::type
+inline typename std::enable_if<!std::is_same<Var3, no_variable>::value, unsigned int const&>::type
 exponent(element_descriptor_impl<Var0, Var1, Var2, Var3> const& e, Var3 dummy) {
   return e.var3.exp;
 }
@@ -137,11 +134,22 @@ struct element_descriptor_impl {
         var2(exponent(e, Var2())),
         var3(exponent(e, Var3())) {
     // The old element descriptor variables must be a subset of the new ones
-    typedef boost::mpl::vector<Var0, Var1, Var2, Var3, no_variable> arg_variables;
-    BOOST_STATIC_ASSERT((boost::mpl::contains<arg_variables, MVar0>::value));
-    BOOST_STATIC_ASSERT((boost::mpl::contains<arg_variables, MVar1>::value));
-    BOOST_STATIC_ASSERT((boost::mpl::contains<arg_variables, MVar2>::value));
-    BOOST_STATIC_ASSERT((boost::mpl::contains<arg_variables, MVar3>::value));
+    static_assert(std::is_same<MVar0, Var0>::value || std::is_same<MVar0, Var1>::value ||
+                      std::is_same<MVar0, Var2>::value || std::is_same<MVar0, Var3>::value ||
+                      std::is_same<MVar0, no_variable>::value,
+                  "source polynomial variable 0 is not available in destination polynomial");
+    static_assert(std::is_same<MVar1, Var0>::value || std::is_same<MVar1, Var1>::value ||
+                      std::is_same<MVar1, Var2>::value || std::is_same<MVar1, Var3>::value ||
+                      std::is_same<MVar1, no_variable>::value,
+                  "source polynomial variable 1 is not available in destination polynomial");
+    static_assert(std::is_same<MVar2, Var0>::value || std::is_same<MVar2, Var1>::value ||
+                      std::is_same<MVar2, Var2>::value || std::is_same<MVar2, Var3>::value ||
+                      std::is_same<MVar2, no_variable>::value,
+                  "source polynomial variable 2 is not available in destination polynomial");
+    static_assert(std::is_same<MVar3, Var0>::value || std::is_same<MVar3, Var1>::value ||
+                      std::is_same<MVar3, Var2>::value || std::is_same<MVar3, Var3>::value ||
+                      std::is_same<MVar3, no_variable>::value,
+                  "source polynomial variable 3 is not available in destination polynomial");
   }
   var_exponent<Var0> var0;
   var_exponent<Var1> var1;
@@ -221,8 +229,8 @@ struct storage;
 
 template <class Coeff, int Order, int NumVars>
 struct storage<Coeff, max_order_each<Order>, NumVars>
-    : public boost::array<Coeff, num_coefficients<max_order_each<Order>, NumVars>::value> {
-  typedef boost::array<Coeff, num_coefficients<max_order_each<Order>, NumVars>::value> base_type;
+    : public std::array<Coeff, num_coefficients<max_order_each<Order>, NumVars>::value> {
+  typedef std::array<Coeff, num_coefficients<max_order_each<Order>, NumVars>::value> base_type;
   typedef typename base_type::size_type size_type;
   inline Coeff& operator()(std::size_t i, std::size_t j = 0, std::size_t k = 0, std::size_t l = 0) {
     assert(i < stride0);
@@ -252,8 +260,8 @@ struct storage<Coeff, max_order_each<Order>, NumVars>
 
 template <class Coeff, int Order>
 struct storage<Coeff, max_order_combined<Order>, 4>
-    : public boost::array<Coeff, max_order_combined_helpers::size<4 + 1, Order>::value> {
-  typedef boost::array<Coeff, max_order_combined_helpers::size<4 + 1, Order>::value> base_type;
+    : public std::array<Coeff, max_order_combined_helpers::size<4 + 1, Order>::value> {
+  typedef std::array<Coeff, max_order_combined_helpers::size<4 + 1, Order>::value> base_type;
   typedef typename base_type::size_type size_type;
 
   inline Coeff& operator()(std::size_t i, std::size_t j = 0, std::size_t k = 0, std::size_t l = 0) {
@@ -290,8 +298,8 @@ struct storage<Coeff, max_order_combined<Order>, 4>
 };
 template <class Coeff, int Order>
 struct storage<Coeff, max_order_combined<Order>, 3>
-    : public boost::array<Coeff, max_order_combined_helpers::size<3 + 1, Order>::value> {
-  typedef boost::array<Coeff, max_order_combined_helpers::size<3 + 1, Order>::value> base_type;
+    : public std::array<Coeff, max_order_combined_helpers::size<3 + 1, Order>::value> {
+  typedef std::array<Coeff, max_order_combined_helpers::size<3 + 1, Order>::value> base_type;
   typedef typename base_type::size_type size_type;
 
   inline Coeff& operator()(std::size_t i, std::size_t j = 0, std::size_t k = 0, std::size_t l = 0) {
@@ -323,8 +331,8 @@ struct storage<Coeff, max_order_combined<Order>, 3>
 
 template <class Coeff, int Order>
 struct storage<Coeff, max_order_combined<Order>, 2>
-    : public boost::array<Coeff, max_order_combined_helpers::size<2 + 1, Order>::value> {
-  typedef boost::array<Coeff, max_order_combined_helpers::size<2 + 1, Order>::value> base_type;
+    : public std::array<Coeff, max_order_combined_helpers::size<2 + 1, Order>::value> {
+  typedef std::array<Coeff, max_order_combined_helpers::size<2 + 1, Order>::value> base_type;
   typedef typename base_type::size_type size_type;
   inline Coeff& operator()(std::size_t i, std::size_t j = 0, std::size_t k = 0, std::size_t l = 0) {
     assert(i <= Order);
@@ -345,8 +353,8 @@ struct storage<Coeff, max_order_combined<Order>, 2>
 
 template <class Coeff, int Order>
 struct storage<Coeff, max_order_combined<Order>, 1>
-    : public boost::array<Coeff, max_order_combined_helpers::size<1 + 1, Order>::value> {
-  typedef boost::array<Coeff, max_order_combined_helpers::size<1 + 1, Order>::value> base_type;
+    : public std::array<Coeff, max_order_combined_helpers::size<1 + 1, Order>::value> {
+  typedef std::array<Coeff, max_order_combined_helpers::size<1 + 1, Order>::value> base_type;
   typedef typename base_type::size_type size_type;
 
   inline Coeff& operator()(std::size_t i, std::size_t j = 0, std::size_t k = 0, std::size_t l = 0) {

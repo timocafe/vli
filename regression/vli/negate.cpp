@@ -1,8 +1,8 @@
 /*
- *Very Large Integer Library, License - Version 1.0 - May 3rd, 2012
- *
+ *Very Large Integer Library, License - Version 1.1 - 2026
  *Timothee Ewart - University of Geneva,
  *Andreas Hehn - Swiss Federal Institute of technology Zurich.
+ *
  *
  *Permission is hereby granted, free of charge, to any person or organization
  *obtaining a copy of the software and accompanying documentation covered by
@@ -36,15 +36,15 @@ VLI_FUZZABLE_TEST(negate) {
   init(a);
 
   integer_type b(a);
-  BOOST_CHECK_EQUAL(a.is_negative(), false);
+  EXPECT_EQ(a.is_negative(), false);
 
   negate_inplace(a);
-  BOOST_CHECK_EQUAL(a.is_negative(), true);
-  BOOST_CHECK_EQUAL(a == b, false);
+  EXPECT_EQ(a.is_negative(), true);
+  EXPECT_EQ(a == b, false);
 
   negate_inplace(a);
-  BOOST_CHECK_EQUAL(a.is_negative(), false);
-  BOOST_CHECK_EQUAL(a, b);
+  EXPECT_EQ(a.is_negative(), false);
+  EXPECT_EQ(a, b);
 }
 
 VLI_FUZZABLE_TEST(negate_unary_minus_operator_equivalence) {
@@ -54,9 +54,9 @@ VLI_FUZZABLE_TEST(negate_unary_minus_operator_equivalence) {
   integer_type b_orig(b);
   negate_inplace(a);
   integer_type c(-b);
-  BOOST_CHECK_EQUAL(a == b, false);
-  BOOST_CHECK_EQUAL(c, a);
-  BOOST_CHECK_EQUAL(b, b_orig);
+  EXPECT_EQ(a == b, false);
+  EXPECT_EQ(c, a);
+  EXPECT_EQ(b, b_orig);
 }
 
 VLI_FUZZABLE_TEST(negate_and_construct_from_negative_int) {
@@ -65,5 +65,5 @@ VLI_FUZZABLE_TEST(negate_and_construct_from_negative_int) {
   integer_type a(-ai);
   integer_type am(ai);
   negate_inplace(a);
-  BOOST_CHECK_EQUAL(a, am);
+  EXPECT_EQ(a, am);
 }

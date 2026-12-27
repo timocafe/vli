@@ -1,8 +1,8 @@
 /*
- *Very Large Integer Library, License - Version 1.0 - May 3rd, 2012
- *
+ *Very Large Integer Library, License - Version 1.1 - 2026
  *Timothee Ewart - University of Geneva,
  *Andreas Hehn - Swiss Federal Institute of technology Zurich.
+ *
  *
  *Permission is hereby granted, free of charge, to any person or organization
  *obtaining a copy of the software and accompanying documentation covered by
@@ -45,7 +45,16 @@ VLI_STATIC_TEST(left_shift) {
 
   a <<= 1;
 
-  BOOST_CHECK_EQUAL(a, b);
+  EXPECT_EQ(a, b);
+}
+
+VLI_STATIC_TEST(zero_shifts) {
+  integer_type a;
+  integer_type b(a);
+  a <<= 0;
+  EXPECT_EQ(a, b);
+  a >>= 0;
+  EXPECT_EQ(a, b);
 }
 
 VLI_STATIC_TEST(right_shift) {
@@ -61,7 +70,7 @@ VLI_STATIC_TEST(right_shift) {
 
   a >>= 1;
 
-  BOOST_CHECK_EQUAL(a, b);
+  EXPECT_EQ(a, b);
 }
 
 VLI_STATIC_TEST(minus_1_right_shift) {
@@ -69,7 +78,7 @@ VLI_STATIC_TEST(minus_1_right_shift) {
 
   for (integer_type::size_type i = 0; i < 64; ++i) {
     a >>= 1;
-    BOOST_CHECK_EQUAL(a, integer_type(-1));
+    EXPECT_EQ(a, integer_type(-1));
   }
 }
 
@@ -82,7 +91,7 @@ VLI_FUZZABLE_TEST(left_shift_mul) {
   b *= 4;
   std::cout << a << std::endl;
   std::cout << b << std::endl;
-  BOOST_CHECK_EQUAL(a, b);
+  EXPECT_EQ(a, b);
 }
 
 VLI_FUZZABLE_TEST(left_right_shift) {
@@ -93,5 +102,5 @@ VLI_FUZZABLE_TEST(left_right_shift) {
   a <<= 13;
   a >>= 13;
 
-  BOOST_CHECK_EQUAL(a, b);
+  EXPECT_EQ(a, b);
 }

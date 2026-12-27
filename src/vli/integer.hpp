@@ -1,8 +1,8 @@
 /*
- *Very Large Integer Library, License - Version 1.0 - May 3rd, 2012
- *
+ *Very Large Integer Library, License - Version 1.1 - 2026
  *Timothee Ewart - University of Geneva,
  *Andreas Hehn - Swiss Federal Institute of technology Zurich.
+ *
  *
  *Permission is hereby granted, free of charge, to any person or organization
  *obtaining a copy of the software and accompanying documentation covered by
@@ -34,6 +34,7 @@
 #include <cassert>
 #include <cstdint>
 #include <cstring>
+#include <functional>
 #include <ostream>
 #include <sstream>
 #include <stdexcept>
@@ -66,10 +67,8 @@ void swap(integer<NumBits>& integer_a, integer<NumBits>& integer_b) {
     \brief This class models the integer<NumBits> number it is templated over the total number of
    bit
 
-    The four basics operators are included : +,-,* and / as bit operations and equality and
-   inequality operators. All theses operators conserve the number of bit. The class derived from the
-   boost::operators package. Per example for a given operator integer<NumBits> += integer<NumBits>
-   the complentary operation integer<NumBits> + integer<NumBits> is generated automatically.
+    The four basic operators are included: +, -, *, and /. Bitwise and comparison operators are
+   also provided. These operators preserve the number of bits.
  */
 template <std::size_t NumBits>
 class integer {
@@ -77,6 +76,10 @@ class integer {
   /*! \brief The value type of the integer number: a 64-bit unsigned integer (x85-64, power64),
            or 32-bit unsigned (arm) */
   typedef uint64_t value_type;
+
+  static_assert(NumBits >= std::numeric_limits<value_type>::digits &&
+                    NumBits % std::numeric_limits<value_type>::digits == 0,
+                "NumBits must be a positive multiple of value_type digits");
   /*! \brief The size of the integer [bit] */
   static const std::size_t numbits = NumBits;
 
@@ -146,6 +149,7 @@ class integer {
    \brief Perform a int64_t to vli::integer number
    \param num 64-bit int
    */
+  integer& operator=(integer const& integer_a) = default;
   integer& operator=(int64_t const num);
 
   /**
@@ -261,62 +265,62 @@ class integer {
   /**
    \fn integer<NumBits>& operator == (integer<NumBits> const& integer_a) const
    \brief Test the equality between two integer<NumBits> numbers.
-   The complementary operator != is generated automatically by the boost operator package
+   The complementary operator != is implemented explicitly.
    \param integer_a integer<NumBits>
    */
-  bool operator==(integer const& integer_a) const;  // need by boost::equality_comparable
+  bool operator==(integer const& integer_a) const;
 
   /**
    \fn integer<NumBits>& operator != (integer<NumBits> const& integer_a) const
    \brief Test the inequality between two integer<NumBits> numbers.
    \param integer_a integer<NumBits>
    */
-  bool operator!=(integer const& integer_a) const;  // need by boost::equality_comparable
+  bool operator!=(integer const& integer_a) const;
 
   /**
    \fn integer<NumBits>& operator < (integer<NumBits> const& integer_a) const
    \brief Test the inequality < between two integer<NumBits> numbers.
-   The complementary operator <=, > and >= are generated automatically by the boost operator package
+   The complementary operator <=, > and >= are implemented explicitly.
    \param integer_a integer
    */
-  bool operator<(integer const& integer_a) const;  // need by less_than_comparable<T>
+  bool operator<(integer const& integer_a) const;
 
   /**
    \fn integer<NumBits>& operator <= (integer<NumBits> const& integer_a) const
    \brief Test the inequality <= between two integer<NumBits> numbers.
    \param integer_a integer
    */
-  bool operator<=(integer const& integer_a) const;  // need by less_than_comparable<T>
+  bool operator<=(integer const& integer_a) const;
 
   /**
    \fn integer<NumBits>& operator < (integer<NumBits> const& integer_a) const
    \brief Test the inequality > between two integer<NumBits> numbers.
    \param integer_a integer
    */
-  bool operator>(integer const& integer_a) const;  // need by less_than_comparable<T>
+  bool operator>(integer const& integer_a) const;
 
   /**
    \fn integer<NumBits>& operator >= (integer<NumBits> const& integer_a) const
    \brief Test the inequality >= between two integer<NumBits> numbers.
    \param integer_a integer
    */
-  bool operator>=(integer const& integer_a) const;  // need by less_than_comparable<T>
+  bool operator>=(integer const& integer_a) const;
 
   /**
    \fn integer<NumBits>& operator < (int64_t) const
    \brief Test the inequality < between a signed 64-bit int and a integer<NumBits> number.
-    The complementary operator <= is generated automatically by the boost operator package
+    The complementary operator <= is implemented explicitly.
    \param a signed int 64-bit
    */
-  bool operator<(int64_t a) const;  // need by less_than_comparable<T,U>
+  bool operator<(int64_t a) const;
 
   /**
    \fn integer& operator > (int64_t) const
    \brief Test the inequality > between a signed 64-bit int and a integer<NumBits> number.
-    The complementary operator >= is generated automatically by the boost operator package
+    The complementary operator >= is implemented explicitly.
    \param a signed int 64-bit
    */
-  bool operator>(int64_t a) const;  // need by less_than_comparable<T,U>
+  bool operator>(int64_t a) const;
 
   /* \cond I do not need this part in the doc*/
   bool is_zero() const;
@@ -450,7 +454,7 @@ const integer<NumBits> operator%(integer<NumBits> const& integer_a,
  \param b int64_t
  This operator performs an addition between an integer and as signed 64 bits integer,
  the return has the same size than the input.
- The ASM solver is specific. This operator is not generated by BOOST::operator for performance
+ The ASM solver is specific. This operator is not implemented directly for performance
  issue.
  */
 template <std::size_t NumBits>
@@ -463,7 +467,7 @@ const integer<NumBits> operator+(integer<NumBits> integer_a, int64_t b);
  \param integer_b integer<NumBits>
  This operator performs an addition between an integer and as signed 64 bits integer,
   the return has the same size than the input.
- The ASM solver is specific. This operator is not generated by BOOST::operator for performance
+ The ASM solver is specific. This operator is not implemented directly for performance
  issue.
  */
 template <std::size_t NumBits>
@@ -476,7 +480,7 @@ const integer<NumBits> operator+(int64_t b, integer<NumBits> const& integer_b);
  \param integer_b an integer<NumBits>
  This operator performs an addition between an integer<NumBits> and as signed 64 bits int,
   the return has the same size than the input.
- The ASM solver is specific. This operator is not generated by BOOST::operator for performance
+ The ASM solver is specific. This operator is not implemented directly for performance
  issue.
  */
 template <std::size_t NumBits>  // extented arithmetic
@@ -490,7 +494,7 @@ const integer<NumBits + 64> plus_extend(integer<NumBits> const& integer_a,
  \param b int64_t
  This operator performs an addition between an integer<NumBits> and as signed 64 bits int,
  the return has the same size than the input.
- The ASM solver is specific. This operator is not generated by BOOST::operator for performance
+ The ASM solver is specific. This operator is not implemented directly for performance
  issue.
  */
 template <std::size_t NumBits>
@@ -503,7 +507,7 @@ const integer<NumBits> operator-(integer<NumBits> integer_a, int64_t b);
  \param b int64_t
  This operator performs an addition between an integer<NumBits> and as signed 64 bits int,
   the return has the same size than the input.
- The ASM solver is specific. This operator is not generated by BOOST::operator for performance
+ The ASM solver is specific. This operator is not implemented directly for performance
  issue.
  */
 template <std::size_t NumBits>
@@ -516,7 +520,7 @@ const integer<NumBits> operator*(integer<NumBits> integer_a, int64_t b);
  \param integer_b integer number<NumBits>
  This operator performs an addition between an integer<NumBits> and as signed 64 bits int,
  the return has the same size than the input.
- The ASM solver is specific. This operator is not generated by BOOST::operator for performance
+ The ASM solver is specific. This operator is not implemented directly for performance
  issue.
  */
 template <std::size_t NumBits>
@@ -529,10 +533,9 @@ const integer<NumBits> operator*(int64_t a, integer<NumBits> const& integer_b);
  \param integer_a integer number<NumBits>
  \param integer_b integer number<NumBits>
  This operator performs an addition between two integer<NumBits>, the result is twice larger than
- the input. The ASM solver is specific. This operator is not generated by BOOST::operator for
- performance issue.
- \warning The size template parameter must be twice large for the ouput. This operation give a new
- type
+ the input. The ASM solver is specific and implemented directly for performance.
+ \warning The size template parameter must be twice large for the output. This operation gives a new
+ type.
  */
 template <std::size_t NumBits>
 void multiply_extend(integer<2 * NumBits>& integer_res, integer<NumBits> const& integer_a,
@@ -545,10 +548,9 @@ void multiply_extend(integer<2 * NumBits>& integer_res, integer<NumBits> const& 
  \param integer_a integer number<NumBits>
  \param integer_b integer number<NumBits>
  This operator performs an addition between two integer<NumBits>, the result is twice larger than
- the input. The ASM solver is specific. This operator is not generated by BOOST::operator for
- performance issue.
- \warning The size template parameter must be twice large for the ouput. This operation give a new
- type
+ the input. The ASM solver is specific and implemented directly for performance.
+ \warning The size template parameter must be twice large for the output. This operation gives a new
+ type.
  */
 template <std::size_t NumBits>
 void multiply_add(integer<2 * NumBits>& integer_res, integer<NumBits> const& integer_a,

@@ -1,8 +1,8 @@
 /*
- *Very Large Integer Library, License - Version 1.0 - May 3rd, 2012
- *
+ *Very Large Integer Library, License - Version 1.1 - 2026
  *Timothee Ewart - University of Geneva,
  *Andreas Hehn - Swiss Federal Institute of technology Zurich.
+ *
  *
  *Permission is hereby granted, free of charge, to any person or organization
  *obtaining a copy of the software and accompanying documentation covered by
@@ -40,7 +40,7 @@ VLI_STATIC_TEST(divide_by_zero) {
   } catch (vli::integer_division_by_zero_error& e) {
     ok = true;
   }
-  BOOST_CHECK_EQUAL(ok, true);
+  EXPECT_EQ(ok, true);
 }
 
 VLI_FUZZABLE_TEST(modulo_identity) {
@@ -49,8 +49,8 @@ VLI_FUZZABLE_TEST(modulo_identity) {
   integer_type a_orig(a);
   integer_type b = a;
   b %= a;
-  BOOST_CHECK_EQUAL(b, integer_type(0));
-  BOOST_CHECK_EQUAL(a, a_orig);
+  EXPECT_EQ(b, integer_type(0));
+  EXPECT_EQ(a, a_orig);
 }
 
 VLI_FUZZABLE_TEST(modulo) {
@@ -65,9 +65,9 @@ VLI_FUZZABLE_TEST(modulo) {
 
   integer_type c = b % a;
 
-  BOOST_CHECK_EQUAL(c, integer_type(1));
-  BOOST_CHECK_EQUAL(b, b_orig);
-  BOOST_CHECK_EQUAL(a, a_orig);
+  EXPECT_EQ(c, integer_type(1));
+  EXPECT_EQ(b, b_orig);
+  EXPECT_EQ(a, a_orig);
 }
 
 VLI_FUZZABLE_TEST(modulo_assign_modulo_equivalence) {
@@ -83,7 +83,7 @@ VLI_FUZZABLE_TEST(modulo_assign_modulo_equivalence) {
   c %= a;
   integer_type d = b % a;
 
-  BOOST_CHECK_EQUAL(c, d);
-  BOOST_CHECK_EQUAL(a, a_orig);
-  BOOST_CHECK_EQUAL(b, b_orig);
+  EXPECT_EQ(c, d);
+  EXPECT_EQ(a, a_orig);
+  EXPECT_EQ(b, b_orig);
 }

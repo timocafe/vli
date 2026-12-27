@@ -1,8 +1,8 @@
 /*
- *Very Large Integer Library, License - Version 1.0 - May 3rd, 2012
- *
+ *Very Large Integer Library, License - Version 1.1 - 2026
  *Timothee Ewart - University of Geneva,
  *Andreas Hehn - Swiss Federal Institute of technology Zurich.
+ *
  *
  *Permission is hereby granted, free of charge, to any person or organization
  *obtaining a copy of the software and accompanying documentation covered by
@@ -32,8 +32,18 @@
 #include <cstddef>
 #include <cstdint>
 
+#include "vli/detail/cpu/generic/kernels_cpu_sub_asm.h"
+#if defined(__aarch64__) || defined(_M_ARM64)
+#include "vli/detail/cpu/aarch64/kernels_cpu_arm64_mul_asm.h"
+#elif defined(__x86_64__) || defined(_M_X64)
+#include "vli/detail/cpu/x86_64/kernels_cpu_mul_asm.h"
+#endif
+
 namespace vli {
 namespace detail {
+// forward declaration for muladd function
+template <std::size_t NumWords>
+void muladd(uint64_t* x, uint64_t const* y, uint64_t const* z);
 
 inline void generic_mul128(uint64_t lhs, uint64_t rhs, uint64_t& low, uint64_t& high) {
 #if defined(__SIZEOF_INT128__)
@@ -66,78 +76,21 @@ inline void generic_negate_in_place(uint64_t* x, std::size_t num_words) {
 }
 
 template <std::size_t NumWords>
-void muladd(uint64_t* x, uint64_t const* y, uint64_t const* z) {
-  const bool y_negative = (y[NumWords - 1] >> 63) != 0;
-  const bool z_negative = (z[NumWords - 1] >> 63) != 0;
-  uint64_t y_magnitude[NumWords];
-  uint64_t z_magnitude[NumWords];
-
-  for (std::size_t i = 0; i < NumWords; ++i) {
-    y_magnitude[i] = y[i];
-    z_magnitude[i] = z[i];
-  }
-  if (y_negative) generic_negate_in_place(y_magnitude, NumWords);
-  if (z_negative) generic_negate_in_place(z_magnitude, NumWords);
-
-  uint64_t product[2 * NumWords] = {};
-  for (std::size_t i = 0; i < NumWords; ++i) {
-    for (std::size_t j = 0; j < NumWords; ++j) {
-      uint64_t low;
-      uint64_t high;
-      generic_mul128(y_magnitude[i], z_magnitude[j], low, high);
-
-      uint64_t position = i + j;
-      uint64_t sum = product[position] + low;
-      uint64_t carry = sum < product[position];
-      product[position] = sum;
-
-      uint64_t sum_high = product[position + 1] + high;
-      uint64_t carry_high = sum_high < product[position + 1];
-      sum = sum_high + carry;
-      carry = carry_high || sum < sum_high;
-      product[position + 1] = sum;
-
-      for (std::size_t k = position + 2; carry != 0 && k < 2 * NumWords; ++k) {
-        sum = product[k] + 1;
-        carry = sum == 0;
-        product[k] = sum;
-      }
-    }
-  }
-
-  if (y_negative != z_negative) {
-    generic_negate_in_place(product, 2 * NumWords);
-  }
-
-  uint64_t carry = 0;
-  for (std::size_t i = 0; i < 2 * NumWords; ++i) {
-    uint64_t sum = x[i] + product[i] + carry;
-    carry = (sum < x[i]) || (carry != 0 && sum == x[i]);
-    x[i] = sum;
-  }
-}
-
-template <std::size_t NumWords>
 void mul(uint64_t* x, uint64_t const* y) {
+  // Treat X and Y as unsigned N-word limbs first.  The convolution below
+  // is modulo 2^(2N), where N is NumWords * 64, so it represents X * Y in
+  // a 2N-word product and introduces no temporary copies of X or Y.
   const bool x_negative = (x[NumWords - 1] >> 63) != 0;
   const bool y_negative = (y[NumWords - 1] >> 63) != 0;
-  uint64_t x_magnitude[NumWords];
-  uint64_t y_magnitude[NumWords];
-
-  for (std::size_t i = 0; i < NumWords; ++i) {
-    x_magnitude[i] = x[i];
-    y_magnitude[i] = y[i];
-  }
-  if (x_negative) generic_negate_in_place(x_magnitude, NumWords);
-  if (y_negative) generic_negate_in_place(y_magnitude, NumWords);
 
   uint64_t product[2 * NumWords] = {};
   for (std::size_t i = 0; i < NumWords; ++i) {
     for (std::size_t j = 0; j < NumWords; ++j) {
       uint64_t low;
       uint64_t high;
-      generic_mul128(x_magnitude[i], y_magnitude[j], low, high);
-      uint64_t position = i + j;
+      generic_mul128(x[i], y[j], low, high);
+
+      std::size_t position = i + j;
       uint64_t sum = product[position] + low;
       uint64_t carry = sum < product[position];
       product[position] = sum;
@@ -154,11 +107,55 @@ void mul(uint64_t* x, uint64_t const* y) {
         product[k] = sum;
       }
     }
+  }
+
+  // If X or Y is negative, its two's-complement sign extension must be
+  // subtracted from the unsigned high product.  The corrections are:
+  //   P -= Y << N  when X is negative
+  //   P -= X << N  when Y is negative
+  // They are applied to the high N limbs only, which avoids magnitude copies.
+  if (x_negative) {
+    helper_inline_sub<NumWords>::inline_sub(product + NumWords, y);
+  }
+
+  if (y_negative) {
+    helper_inline_sub<NumWords>::inline_sub(product + NumWords, x);
   }
 
   for (std::size_t i = 0; i < NumWords; ++i) x[i] = product[i];
-  if (x_negative != y_negative) generic_negate_in_place(x, NumWords);
 }
+
+#if defined(__x86_64__) || defined(_M_X64)
+#define VLI_X86_MUL_SPECIALIZATION(NumWords)                     \
+  template <>                                                    \
+  inline void mul<NumWords>(uint64_t* x, uint64_t const* y) {    \
+    uint64_t result[2 * NumWords] = {};                          \
+    mul<NumWords>(result, x, y);                                 \
+    for (std::size_t i = 0; i < NumWords; ++i) x[i] = result[i]; \
+  }
+
+VLI_X86_MUL_SPECIALIZATION(2)
+VLI_X86_MUL_SPECIALIZATION(3)
+VLI_X86_MUL_SPECIALIZATION(4)
+#undef VLI_X86_MUL_SPECIALIZATION
+#endif
+
+#if defined(__aarch64__) || defined(_M_ARM64)
+template <>
+inline void mul<2>(uint64_t* x, uint64_t const* y) {
+  mul_arm64_128(x, y);
+}
+
+template <>
+inline void mul<3>(uint64_t* x, uint64_t const* y) {
+  mul_arm64_192(x, y);
+}
+
+template <>
+inline void mul<4>(uint64_t* x, uint64_t const* y) {
+  mul_arm64_256(x, y);
+}
+#endif
 
 template <std::size_t NumWords>
 void inline_mul_extend(uint64_t* x, uint64_t const* y, uint64_t const* z) {

@@ -1,4 +1,4 @@
-cmake_minimum_required (VERSION 3.5)
+cmake_minimum_required(VERSION 3.20)
 
 ######################################################################
 # Machine Config
@@ -16,8 +16,8 @@ endif(MACHINE_CONFIG)
 set(MAKE_INSTALL_PREFIX "/opt/vli" CACHE STRING "Install path prefix, prepended onto install directories.")
 set(CMAKE_BUILD_TYPE "Release" CACHE STRING "Choose the type of build, options are: None(CMAKE_CXX_FLAGS or CMAKE_C_FLAGS used) Debug Release RelWithDebInfo MinSizeRel.")
 if(NOT MACHINE_CONFIG)
-    set(CMAKE_CXX_FLAGS_RELEASE "-Wall -DNDEBUG -O2 -m64 -std=c++11" CACHE STRING "Compiler flags for Release compiles.")
-    set(CMAKE_CXX_FLAGS_DEBUG "-Wall -g -O0 -m64 -std=c++11" CACHE STRING "Compiler flags for Debug compiles.")
+    set(CMAKE_CXX_FLAGS_RELEASE "-Wall -DNDEBUG -O2" CACHE STRING "Compiler flags for Release compiles.")
+    set(CMAKE_CXX_FLAGS_DEBUG "-Wall -g -O0" CACHE STRING "Compiler flags for Debug compiles.")
 endif(NOT MACHINE_CONFIG)
 
 
@@ -27,9 +27,13 @@ endif(NOT MACHINE_CONFIG)
 #
 ########################################################################
 
-project (vli)
+project(vli LANGUAGES C CXX)
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
 set (VLI_VERSION_MAJOR 1)
-set (VLI_VERSION_MINOR 0)
+set (VLI_VERSION_MINOR 2)
 
 list(APPEND CMAKE_MODULE_PATH ${PROJECT_SOURCE_DIR}/CMake
                               ${CMAKE_SOURCE_DIR}/CMake)
@@ -42,7 +46,6 @@ include(clang-format)
 #
 ########################################################################
 
-#set (BOOST_DIR $ENV{BOOST_DIR} CACHE PATH "Path to the Boost installation (or to the Boost source)")
 option (VLI_COMPILE_GPU "Compile the GPU enhanced VLI components" OFF)
 option (VLI_TESTS "Build the VLI regression tests" OFF)
 option (VLI_USE_OPENMP "Build and execute with openmp" ON)
@@ -95,9 +98,12 @@ endif (VLI_COMPILE_GPU)
 
 # The tests need the GMP library
 #if (VLI_TESTS)
-    find_path(GMP_INCLUDE_DIR gmp.h $ENV{HOME}/.local/include)
-    find_library(GMP_LIBRARY_CXX NAMES gmpxx PATH $ENV{HOME}/.local/include)
-    find_library(GMP_LIBRARY_C NAMES gmp PATH $ENV{HOME}/.local/include)
+    find_path(GMP_INCLUDE_DIR gmp.h
+              HINTS $ENV{HOME}/.local/include /usr/local/include /opt/homebrew/include)
+    find_library(GMP_LIBRARY_CXX NAMES gmpxx
+                 HINTS $ENV{HOME}/.local/lib /usr/local/lib /opt/homebrew/lib)
+    find_library(GMP_LIBRARY_C NAMES gmp
+                 HINTS $ENV{HOME}/.local/lib /usr/local/lib /opt/homebrew/lib)
 
     if (GMP_INCLUDE_DIR AND GMP_LIBRARY_C AND GMP_LIBRARY_CXX)
        set(GMP_LIBRARY_CXX ${GMP_LIBRARY_CXX} ${GMP_LIBRARY_C})
@@ -113,14 +119,7 @@ endif (VLI_COMPILE_GPU)
     endif (GMP_FOUND)
 #endif (VLI_TESTS)
 
-find_package(Boost ${BOOST_MIN_VERSION} REQUIRED unit_test_framework)
- 
-#find_package (Boost COMPONENTS unit_test_framework random)
-if(Boost_FOUND)
-    include_directories(${Boost_INCLUDE_DIRS})
-else()
-    message(FATAL_ERROR "Boost libraries not found. Please specify location using the BOOST_DIR variable")
-endif()
+find_package(GTest REQUIRED)
 
 ########################################################################
 #

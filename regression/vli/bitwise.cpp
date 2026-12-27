@@ -1,8 +1,8 @@
 /*
- *Very Large Integer Library, License - Version 1.0 - May 3rd, 2012
+ *Very Large Integer Library, License - Version 1.1 - 2026
+ *Andreas Hehn - Swiss Federal Institute of technology Zurich.
  *
- *Timothee Ewart
- *
+*Timothee Ewart *
  *Permission is hereby granted, free of charge, to any person or organization
  *obtaining a copy of the software and accompanying documentation covered by
  *this license (the "Software") to use, reproduce, display, distribute,
@@ -40,9 +40,9 @@ VLI_STATIC_TEST(bitwise_and) {
   integer_type zero(0);
 
   b = a & one;
-  BOOST_CHECK_EQUAL(a, b);
+  EXPECT_EQ(a, b);
   b = a & zero;
-  BOOST_CHECK_EQUAL(b, zero);
+  EXPECT_EQ(b, zero);
 }
 
 VLI_STATIC_TEST(bitwise_or) {
@@ -55,9 +55,9 @@ VLI_STATIC_TEST(bitwise_or) {
   integer_type zero(0);
 
   b = a | one;
-  BOOST_CHECK_EQUAL(b, one);
+  EXPECT_EQ(b, one);
   b = a | zero;
-  BOOST_CHECK_EQUAL(b, a);
+  EXPECT_EQ(b, a);
 }
 
 VLI_STATIC_TEST(bitwise_xor) {
@@ -70,7 +70,7 @@ VLI_STATIC_TEST(bitwise_xor) {
   integer_type zero(0);
 
   b = a | one;
-  BOOST_CHECK_EQUAL(b, one);
+  EXPECT_EQ(b, one);
   b = a | zero;
-  BOOST_CHECK_EQUAL(b, a);
+  EXPECT_EQ(b, a);
 }

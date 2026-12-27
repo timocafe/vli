@@ -1,8 +1,8 @@
 /*
- *Very Large Integer Library, License - Version 1.0 - May 3rd, 2012
- *
+ *Very Large Integer Library, License - Version 1.1 - 2026
  *Timothee Ewart - University of Geneva,
  *Andreas Hehn - Swiss Federal Institute of technology Zurich.
+ *
  *
  *Permission is hereby granted, free of charge, to any person or organization
  *obtaining a copy of the software and accompanying documentation covered by
@@ -27,29 +27,54 @@
  *DEALINGS IN THE SOFTWARE.
  */
 
-#define BOOST_TEST_MODULE flexible_polynomial
-#include <boost/mpl/find.hpp>
-#include <boost/mpl/size.hpp>
-#include <boost/mpl/vector.hpp>
-#include <boost/test/unit_test.hpp>
+#include <gtest/gtest.h>
+
 #include <fstream>
 #include <iostream>
 #include <limits>
+#include <type_traits>
 // TODO why is gmp needed?
 #include <gmpxx.h>
 
 #include <vli/polynomial/polynomial.hpp>
 
 using vli::var;
-typedef boost::mpl::vector<
-    vli::polynomial<int, vli::max_order_each<4>, var<'x'>>,
-    vli::polynomial<int, vli::max_order_each<4>, var<'x'>, var<'z'>>,
-    vli::polynomial<int, vli::max_order_each<4>, var<'x'>, var<'y'>, var<'z'>, var<'a'>>,
-    vli::polynomial<int, vli::max_order_combined<4>, var<'y'>>,
-    vli::polynomial<int, vli::max_order_combined<4>, var<'x'>, var<'y'>>,
-    vli::polynomial<int, vli::max_order_combined<4>, var<'x'>, var<'y'>, var<'z'>>,
-    vli::polynomial<int, vli::max_order_combined<4>, var<'x'>, var<'y'>, var<'z'>, var<'a'>>>
+typedef vli::polynomial<int, vli::max_order_each<4>, var<'x'>> Polynomial1;
+typedef vli::polynomial<int, vli::max_order_each<4>, var<'x'>, var<'z'>> Polynomial2;
+typedef vli::polynomial<int, vli::max_order_each<4>, var<'x'>, var<'y'>, var<'z'>, var<'a'>>
+    Polynomial3;
+typedef vli::polynomial<int, vli::max_order_combined<4>, var<'y'>> Polynomial4;
+typedef vli::polynomial<int, vli::max_order_combined<4>, var<'x'>, var<'y'>> Polynomial5;
+typedef vli::polynomial<int, vli::max_order_combined<4>, var<'x'>, var<'y'>, var<'z'>> Polynomial6;
+typedef vli::polynomial<int, vli::max_order_combined<4>, var<'x'>, var<'y'>, var<'z'>, var<'a'>>
+    Polynomial7;
+
+typedef ::testing::Types<Polynomial1, Polynomial2, Polynomial3, Polynomial4, Polynomial5,
+                         Polynomial6, Polynomial7>
     polynomial_types;
+
+template <typename T>
+struct polynomial_type_index;
+
+template <>
+struct polynomial_type_index<Polynomial1> : std::integral_constant<std::size_t, 0> {};
+template <>
+struct polynomial_type_index<Polynomial2> : std::integral_constant<std::size_t, 1> {};
+template <>
+struct polynomial_type_index<Polynomial3> : std::integral_constant<std::size_t, 2> {};
+template <>
+struct polynomial_type_index<Polynomial4> : std::integral_constant<std::size_t, 3> {};
+template <>
+struct polynomial_type_index<Polynomial5> : std::integral_constant<std::size_t, 4> {};
+template <>
+struct polynomial_type_index<Polynomial6> : std::integral_constant<std::size_t, 5> {};
+template <>
+struct polynomial_type_index<Polynomial7> : std::integral_constant<std::size_t, 6> {};
+
+template <typename Poly>
+class PolynomialTest : public ::testing::Test {};
+
+TYPED_TEST_SUITE(PolynomialTest, polynomial_types);
 
 struct reference_data_storage {
   reference_data_storage() {
@@ -72,9 +97,8 @@ struct reference_data_storage {
   }
   template <class TestType>
   std::string get_result(unsigned int test_index, TestType type) const {
-    typedef typename boost::mpl::find<polynomial_types, TestType>::type mpl_iter;
-    unsigned int type_index = mpl_iter::pos::value;
-    std::size_t index = test_index * boost::mpl::size<polynomial_types>::value + type_index;
+    std::size_t type_index = polynomial_type_index<TestType>::value;
+    std::size_t index = test_index * 7 + type_index;
     if (index >= ref_strings.size()) throw std::runtime_error("Reference data not found.");
     return ref_strings[index];
   }
@@ -91,32 +115,34 @@ int fill_polynomial(Polynomial& p, int offset = 0) {
   return offset;
 }
 
-BOOST_AUTO_TEST_CASE_TEMPLATE(constructor, Poly, polynomial_types) {
+TYPED_TEST(PolynomialTest, constructor) {
+  typedef TypeParam Poly;
   typedef typename Poly::value_type value_type;
 
   Poly a;
-  for (typename Poly::iterator it = a.begin(); it != a.end(); ++it)
-    BOOST_CHECK_EQUAL(*it, value_type(0));
+  for (typename Poly::iterator it = a.begin(); it != a.end(); ++it) EXPECT_EQ(*it, value_type(0));
 
   value_type x = std::numeric_limits<value_type>::max();
   Poly b(x);
   typename Poly::iterator it = b.begin();
-  BOOST_CHECK_EQUAL(*it, x);
+  EXPECT_EQ(*it, x);
   ++it;
-  for (; it != b.end(); ++it) BOOST_CHECK_EQUAL(*it, value_type(0));
+  for (; it != b.end(); ++it) EXPECT_EQ(*it, value_type(0));
 }
 
-BOOST_AUTO_TEST_CASE_TEMPLATE(copy_constructor, Poly, polynomial_types) {
+TYPED_TEST(PolynomialTest, copy_constructor) {
+  typedef TypeParam Poly;
   Poly a;
   fill_polynomial(a);
 
   Poly b(a);
 
   typename Poly::iterator it(a.begin()), it2(b.begin());
-  while (it != a.end()) BOOST_CHECK_EQUAL(*it++, *it2++);
+  while (it != a.end()) EXPECT_EQ(*it++, *it2++);
 }
 
-BOOST_AUTO_TEST_CASE_TEMPLATE(converting_copy_constructor, Poly, polynomial_types) {
+TYPED_TEST(PolynomialTest, converting_copy_constructor) {
+  typedef TypeParam Poly;
   typedef vli::polynomial<double, typename Poly::max_order, typename vli::variable<Poly, 0>::type,
                           typename vli::variable<Poly, 1>::type,
                           typename vli::variable<Poly, 2>::type,
@@ -128,51 +154,55 @@ BOOST_AUTO_TEST_CASE_TEMPLATE(converting_copy_constructor, Poly, polynomial_type
 
   typename Poly::iterator it(a.begin());
   typename polynomial_double_type::iterator it2(b.begin());
-  while (it != a.end()) BOOST_CHECK_EQUAL(static_cast<double>(*it++), *it2++);
+  while (it != a.end()) EXPECT_EQ(static_cast<double>(*it++), *it2++);
 }
 
-BOOST_AUTO_TEST_CASE_TEMPLATE(equal_constructor, Poly, polynomial_types) {
+TYPED_TEST(PolynomialTest, equal_constructor) {
+  typedef TypeParam Poly;
   Poly a;
   fill_polynomial(a);
   Poly b(a);
 
-  BOOST_CHECK_EQUAL(a == b, true);
+  EXPECT_EQ(a == b, true);
 
   // Change one element
   assert(std::distance(a.begin(), a.end()) > 3);
   *(a.end() - 3) += 1;
 
-  BOOST_CHECK_EQUAL(a == b, false);
+  EXPECT_EQ(a == b, false);
 }
 
-BOOST_AUTO_TEST_CASE_TEMPLATE(assignement_operator, Poly, polynomial_types) {
-  //    BOOST_STATIC_ASSERT(Poly::max_order >= 2);
+TYPED_TEST(PolynomialTest, assignement_operator) {
+  typedef TypeParam Poly;
+  // static_assert(Poly::max_order >= 2, "polynomial test needs an order of at least 2");
   Poly pa;
   Poly pb;
   int x = fill_polynomial(pa);
   fill_polynomial(pb, x);
 
-  BOOST_CHECK_EQUAL(pa == pb, false);
+  EXPECT_EQ(pa == pb, false);
 
   pb = pa;
 
-  BOOST_CHECK_EQUAL(pb, pa);
+  EXPECT_EQ(pb, pa);
 
   // Check whether pa changes when pb is changed.
   *(pb.end() - 3) += 1;
 
-  BOOST_CHECK_EQUAL(pb == pa, false);
+  EXPECT_EQ(pb == pa, false);
 }
 
-BOOST_AUTO_TEST_CASE_TEMPLATE(print, Poly, polynomial_types) {
+TYPED_TEST(PolynomialTest, print) {
+  typedef TypeParam Poly;
   Poly a;
   fill_polynomial(a);
   std::stringstream a_str;
   a_str << a;
-  BOOST_CHECK_EQUAL(a_str.str(), (reference_data.get_result(0, a)));
+  EXPECT_EQ(a_str.str(), (reference_data.get_result(0, a)));
 }
 
-BOOST_AUTO_TEST_CASE_TEMPLATE(swap_test, Poly, polynomial_types) {
+TYPED_TEST(PolynomialTest, swap_test) {
+  typedef TypeParam Poly;
   Poly pa;
   Poly pb;
 
@@ -182,23 +212,24 @@ BOOST_AUTO_TEST_CASE_TEMPLATE(swap_test, Poly, polynomial_types) {
   Poly pc(pa);
   Poly pd(pb);
 
-  BOOST_CHECK_EQUAL(pa, pc);
-  BOOST_CHECK_EQUAL(pb, pd);
+  EXPECT_EQ(pa, pc);
+  EXPECT_EQ(pb, pd);
 
   swap(pa, pb);
 
-  BOOST_CHECK_EQUAL(pb, pc);
-  BOOST_CHECK_EQUAL(pa, pd);
+  EXPECT_EQ(pb, pc);
+  EXPECT_EQ(pa, pd);
 }
 
-BOOST_AUTO_TEST_CASE_TEMPLATE(plus_assign, Poly, polynomial_types) {
+TYPED_TEST(PolynomialTest, plus_assign) {
+  typedef TypeParam Poly;
   Poly pa;
   Poly pb;
   fill_polynomial(pb);
 
   pa += pb;
 
-  BOOST_CHECK_EQUAL(pa, pb);
+  EXPECT_EQ(pa, pb);
 
   fill_polynomial(pb, 63243);
 
@@ -207,10 +238,11 @@ BOOST_AUTO_TEST_CASE_TEMPLATE(plus_assign, Poly, polynomial_types) {
   pa += pb;
 
   typename Poly::iterator it(pa.begin()), it2(pb.begin());
-  while (it != pa.end()) BOOST_CHECK_EQUAL(*it++, (*it2++) + 1);
+  while (it != pa.end()) EXPECT_EQ(*it++, (*it2++) + 1);
 }
 
-BOOST_AUTO_TEST_CASE_TEMPLATE(plus_assign_zeroth_order, Poly, polynomial_types) {
+TYPED_TEST(PolynomialTest, plus_assign_zeroth_order) {
+  typedef TypeParam Poly;
   Poly pa;
   fill_polynomial(pa);
 
@@ -219,13 +251,14 @@ BOOST_AUTO_TEST_CASE_TEMPLATE(plus_assign_zeroth_order, Poly, polynomial_types) 
   int a(3);
   pa += a;
 
-  BOOST_CHECK_EQUAL(pa(0), pb(0) + a);
+  EXPECT_EQ(pa(0), pb(0) + a);
 
   pa(0) = pb(0);
-  BOOST_CHECK_EQUAL(pa, pb);
+  EXPECT_EQ(pa, pb);
 }
 
-BOOST_AUTO_TEST_CASE_TEMPLATE(plus_assign_monomial, Poly, polynomial_types) {
+TYPED_TEST(PolynomialTest, plus_assign_monomial) {
+  typedef TypeParam Poly;
   // TODO improve by checking the 2nd, 3rd or 4th variable too
   Poly pa;
   fill_polynomial(pa);
@@ -236,10 +269,11 @@ BOOST_AUTO_TEST_CASE_TEMPLATE(plus_assign_monomial, Poly, polynomial_types) {
   ma *= va;
   pa += ma;
   pb(2) += va;
-  BOOST_CHECK_EQUAL(pa, pb);
+  EXPECT_EQ(pa, pb);
 }
 
-BOOST_AUTO_TEST_CASE_TEMPLATE(minus_assign, Poly, polynomial_types) {
+TYPED_TEST(PolynomialTest, minus_assign) {
+  typedef TypeParam Poly;
   Poly pa;
   Poly pb;
   fill_polynomial(pb);
@@ -247,10 +281,11 @@ BOOST_AUTO_TEST_CASE_TEMPLATE(minus_assign, Poly, polynomial_types) {
   pa -= pb;
 
   typename Poly::iterator it(pa.begin()), it2(pb.begin());
-  while (it != pa.end()) BOOST_CHECK_EQUAL(*it++, -*it2++);
+  while (it != pa.end()) EXPECT_EQ(*it++, -*it2++);
 }
 
-BOOST_AUTO_TEST_CASE_TEMPLATE(minus_assign_zeroth_order, Poly, polynomial_types) {
+TYPED_TEST(PolynomialTest, minus_assign_zeroth_order) {
+  typedef TypeParam Poly;
   Poly pa;
   fill_polynomial(pa);
   Poly pb(pa);
@@ -258,13 +293,14 @@ BOOST_AUTO_TEST_CASE_TEMPLATE(minus_assign_zeroth_order, Poly, polynomial_types)
   int a = 9;
   pa -= a;
 
-  BOOST_CHECK_EQUAL(pa(0), pb(0) - a);
+  EXPECT_EQ(pa(0), pb(0) - a);
 
   pa(0) = pb(0);
-  BOOST_CHECK_EQUAL(pa, pb);
+  EXPECT_EQ(pa, pb);
 }
 
-BOOST_AUTO_TEST_CASE_TEMPLATE(minus_assign_monomial, Poly, polynomial_types) {
+TYPED_TEST(PolynomialTest, minus_assign_monomial) {
+  typedef TypeParam Poly;
   // TODO improve by checking the 2nd, 3rd or 4th variable too
   Poly pa;
   fill_polynomial(pa);
@@ -275,10 +311,11 @@ BOOST_AUTO_TEST_CASE_TEMPLATE(minus_assign_monomial, Poly, polynomial_types) {
   ma *= va;
   pa -= ma;
   pb(2) -= va;
-  BOOST_CHECK_EQUAL(pa, pb);
+  EXPECT_EQ(pa, pb);
 }
 
-BOOST_AUTO_TEST_CASE_TEMPLATE(multiplies_assign_constant, Poly, polynomial_types) {
+TYPED_TEST(PolynomialTest, multiplies_assign_constant) {
+  typedef TypeParam Poly;
   Poly pa;
   fill_polynomial(pa);
   Poly pb(pa);
@@ -287,10 +324,11 @@ BOOST_AUTO_TEST_CASE_TEMPLATE(multiplies_assign_constant, Poly, polynomial_types
   pa *= a;
 
   typename Poly::iterator it(pa.begin()), it2(pb.begin());
-  while (it != pa.end()) BOOST_CHECK_EQUAL(*it++, (*it2++) * a);
+  while (it != pa.end()) EXPECT_EQ(*it++, (*it2++) * a);
 }
 
-BOOST_AUTO_TEST_CASE_TEMPLATE(multiplies_assign_int, Poly, polynomial_types) {
+TYPED_TEST(PolynomialTest, multiplies_assign_int) {
+  typedef TypeParam Poly;
   Poly pa;
   fill_polynomial(pa);
   Poly pb(pa);
@@ -299,10 +337,11 @@ BOOST_AUTO_TEST_CASE_TEMPLATE(multiplies_assign_int, Poly, polynomial_types) {
   pa *= a;
 
   typename Poly::iterator it(pa.begin()), it2(pb.begin());
-  while (it != pa.end()) BOOST_CHECK_EQUAL(*it++, (*it2++) * a);
+  while (it != pa.end()) EXPECT_EQ(*it++, (*it2++) * a);
 }
 
-BOOST_AUTO_TEST_CASE_TEMPLATE(negate, Poly, polynomial_types) {
+TYPED_TEST(PolynomialTest, negate) {
+  typedef TypeParam Poly;
   Poly pa;
   fill_polynomial(pa);
   Poly pb(pa);
@@ -310,18 +349,19 @@ BOOST_AUTO_TEST_CASE_TEMPLATE(negate, Poly, polynomial_types) {
   negate_inplace(pa);
 
   typename Poly::iterator it(pa.begin()), it2(pb.begin());
-  while (it != pa.end()) BOOST_CHECK_EQUAL(*it++, -*it2++);
+  while (it != pa.end()) EXPECT_EQ(*it++, -*it2++);
 
   it = pa.begin();
   it2 = pb.begin();
-  while (it != pa.end()) BOOST_CHECK_EQUAL(*it++, typename Poly::value_type(0) - (*it2++));
+  while (it != pa.end()) EXPECT_EQ(*it++, typename Poly::value_type(0) - (*it2++));
 
   Poly pc = -pa;
 
-  BOOST_CHECK_EQUAL(pc, pb);
+  EXPECT_EQ(pc, pb);
 }
 
-BOOST_AUTO_TEST_CASE_TEMPLATE(monomial_multiply, Poly, polynomial_types) {
+TYPED_TEST(PolynomialTest, monomial_multiply) {
+  typedef TypeParam Poly;
   // TODO improve by checking the 2nd, 3rd or 4th variable too
   Poly pa;
   fill_polynomial(pa);
@@ -331,23 +371,11 @@ BOOST_AUTO_TEST_CASE_TEMPLATE(monomial_multiply, Poly, polynomial_types) {
 
   std::stringstream pa_str;
   pa_str << pa;
-  BOOST_CHECK_EQUAL(pa_str.str(), (reference_data.get_result(1, pa)));
+  EXPECT_EQ(pa_str.str(), (reference_data.get_result(1, pa)));
 }
 
-// BOOST_AUTO_TEST_CASE_TEMPLATE (multivar_monomial_multiply, Poly,
-// polynomial_types ) {
-//    if(vli::num_variables<Poly>::value >= 2) {
-//        Poly pa;
-//        fill_polynomial(pa);
-//        // test variables in reverse order:
-//        vli::monomial<typename Poly::value_type, typename
-//        vli::variable<Poly,1>::type, typename vli::variable<Poly,0>::type>
-//        m(2,1); m *= 3; pa *= m; std::stringstream pa_str; pa_str << pa;
-//        BOOST_CHECK_EQUAL(pa_str.str(),(reference_data.get_result(x,pa)));
-//    }
-//}
-
-BOOST_AUTO_TEST_CASE_TEMPLATE(polynomial_multiply, Poly, polynomial_types) {
+TYPED_TEST(PolynomialTest, polynomial_multiply) {
+  typedef TypeParam Poly;
   Poly pa;
   Poly pb;
   int x = fill_polynomial(pa, 0);
@@ -355,5 +383,5 @@ BOOST_AUTO_TEST_CASE_TEMPLATE(polynomial_multiply, Poly, polynomial_types) {
 
   std::stringstream papb_str;
   papb_str << (pa * pb);
-  BOOST_CHECK_EQUAL(papb_str.str(), (reference_data.get_result(2, pa)));
+  EXPECT_EQ(papb_str.str(), (reference_data.get_result(2, pa)));
 }

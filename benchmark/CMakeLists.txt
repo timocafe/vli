@@ -26,5 +26,4 @@ endforeach(order)
 
 #the data programm
 #add_executable(data data.cpp)
-#SET_TARGET_PROPERTIES(data PROPERTIES COMPILE_FLAGS "-D__ORDER__=14 -w -std=gnu++0x ")
 #target_link_libraries(data)

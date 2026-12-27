@@ -3,8 +3,6 @@
 
 #include <gmpxx.h>
 
-#include <boost/static_assert.hpp>
-
 #include "vli/integer.hpp"
 #include "vli/polynomial.hpp"
 #include "vli/vector.hpp"
