@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title desc" shape-rendering="crispEdges">
+  <title id="title">VLI register arithmetic</title>
+  <desc id="desc">Pixel-art input limbs multiply into an eight-limb register accumulator.</desc>
+  <rect width="512" height="512" rx="24" fill="#111a20"/>
+
+  <g fill="#f2f5ef" font-family="monospace" font-weight="700">
+    <text x="256" y="76" text-anchor="middle" font-size="42" letter-spacing="3">VLI</text>
+    <text x="38" y="156" font-size="18" fill="#95a7ae">A</text>
+    <text x="38" y="242" font-size="18" fill="#95a7ae">B</text>
+    <text x="314" y="143" font-size="18" fill="#95a7ae">2N</text>
+    <text x="256" y="447" text-anchor="middle" font-size="16" letter-spacing="2" fill="#95a7ae">FIXED-WIDTH ARITHMETIC</text>
+  </g>
+
+  <g stroke="#55d6be" stroke-width="4" fill="#18272c">
+    <rect x="70" y="128" width="34" height="34"/>
+    <rect x="112" y="128" width="34" height="34"/>
+    <rect x="154" y="128" width="34" height="34"/>
+    <rect x="196" y="128" width="34" height="34"/>
+    <rect x="70" y="214" width="34" height="34"/>
+    <rect x="112" y="214" width="34" height="34"/>
+    <rect x="154" y="214" width="34" height="34"/>
+    <rect x="196" y="214" width="34" height="34"/>
+  </g>
+
+  <g fill="#55d6be">
+    <rect x="78" y="136" width="10" height="10"/><rect x="92" y="150" width="8" height="8"/>
+    <rect x="120" y="150" width="10" height="10"/><rect x="162" y="136" width="10" height="10"/>
+    <rect x="178" y="150" width="8" height="8"/><rect x="204" y="136" width="10" height="10"/>
+    <rect x="78" y="222" width="10" height="10"/><rect x="94" y="236" width="8" height="8"/>
+    <rect x="120" y="222" width="10" height="10"/><rect x="136" y="236" width="8" height="8"/>
+    <rect x="162" y="236" width="10" height="10"/><rect x="204" y="222" width="10" height="10"/>
+  </g>
+
+  <g fill="#f6bd60">
+    <rect x="250" y="180" width="18" height="18"/>
+    <rect x="278" y="180" width="18" height="18"/>
+    <rect x="264" y="166" width="18" height="18"/>
+    <rect x="264" y="194" width="18" height="18"/>
+    <rect x="292" y="176" width="10" height="10"/>
+    <rect x="302" y="166" width="10" height="10"/>
+    <rect x="312" y="156" width="10" height="10"/>
+  </g>
+
+  <g stroke="#73c8ff" stroke-width="3" fill="#172630">
+    <rect x="328" y="162" width="34" height="34"/>
+    <rect x="370" y="162" width="34" height="34"/>
+    <rect x="412" y="162" width="34" height="34"/>
+    <rect x="454" y="162" width="34" height="34"/>
+    <rect x="328" y="204" width="34" height="34"/>
+    <rect x="370" y="204" width="34" height="34"/>
+    <rect x="412" y="204" width="34" height="34"/>
+    <rect x="454" y="204" width="34" height="34"/>
+  </g>
+
+  <g fill="#73c8ff">
+    <rect x="336" y="170" width="10" height="10"/><rect x="352" y="184" width="8" height="8"/>
+    <rect x="378" y="184" width="10" height="10"/><rect x="394" y="170" width="8" height="8"/>
+    <rect x="420" y="170" width="10" height="10"/><rect x="436" y="184" width="8" height="8"/>
+    <rect x="462" y="184" width="10" height="10"/>
+    <rect x="336" y="212" width="10" height="10"/><rect x="352" y="226" width="8" height="8"/>
+    <rect x="378" y="212" width="10" height="10"/><rect x="394" y="226" width="8" height="8"/>
+    <rect x="420" y="226" width="10" height="10"/><rect x="436" y="212" width="8" height="8"/>
+    <rect x="462" y="212" width="10" height="10"/>
+  </g>
+
+  <g fill="#f6bd60">
+    <rect x="332" y="278" width="12" height="12"/>
+    <rect x="348" y="278" width="12" height="12"/>
+    <rect x="364" y="278" width="12" height="12"/>
+    <rect x="380" y="278" width="12" height="12"/>
+    <rect x="396" y="278" width="12" height="12"/>
+    <rect x="412" y="278" width="12" height="12"/>
+    <rect x="428" y="278" width="12" height="12"/>
+    <rect x="444" y="278" width="12" height="12"/>
+  </g>
+  <rect x="460" y="278" width="12" height="12" fill="#55d6be"/>
+  <path d="M52 316h72v24h56v-24h56v24h56v-24h56v24h56v-24h56v24h52" fill="none" stroke="#344b53" stroke-width="4"/>
+  <rect x="436" y="332" width="12" height="12" fill="#55d6be"/>
+</svg>
