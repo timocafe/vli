@@ -29,6 +29,7 @@
 #ifndef VLI_POLYNOMIAL_HPP
 #define VLI_POLYNOMIAL_HPP
 // clang-format off
+#include <algorithm>
 #include <type_traits>
 #include <vli/polynomial/monomial.hpp>
 #include <vli/polynomial/numeric.hpp>
@@ -105,9 +106,8 @@ class polynomial : public detail::storage<
   */
   template <class Coeff2>
   explicit polynomial(polynomial<Coeff2, MaxOrder, Var0, Var1, Var2, Var3> const& p) {
-    iterator it = this->begin();
-    typename polynomial<Coeff2, MaxOrder, Var0, Var1, Var2, Var3>::const_iterator it2 = p.begin();
-    while (it != this->end()) *it++ = static_cast<Coeff>(*it2++);
+    std::transform(p.begin(), p.end(), this->begin(),
+                   [](Coeff2 const& coefficient) { return static_cast<Coeff>(coefficient); });
   }
 
   /* \cond */
@@ -491,19 +491,6 @@ struct polynomial_multiply_keep_order_result_type<
     polynomial<integer<NumBits>, MaxOrder, Var0, Var1, Var2, Var3> > {
   typedef polynomial<integer<2 * NumBits>, MaxOrder, Var0, Var1, Var2, Var3> type;
 };
-
-namespace detail {
-template <std::size_t NumBits, class MaxOrder, class Var0, class Var1, class Var2, class Var3>
-struct equal_helper<polynomial<integer<NumBits>, MaxOrder, Var0, Var1, Var2, Var3> > {
-  typedef polynomial<integer<NumBits>, MaxOrder, Var0, Var1, Var2, Var3> polynomial_type;
-  bool operator()(polynomial_type const& p, polynomial_type const& p2) {
-    // TODO check if this is ok
-    int n = memcmp((void*)p.begin(), (void*)p2.begin(),
-                   ((char*)p.end() - (char*)p.begin()) * sizeof(char));
-    return (0 == n);
-  }
-};
-}  // namespace detail
 
 /* \endcond I do not need this part in the doc*/
 

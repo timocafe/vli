@@ -102,32 +102,19 @@ typename inner_product_result_type<vector<Polynomial> >::type inner_product_cpu(
     vector<Polynomial> const& v1, vector<Polynomial> const& v2) {
   assert(v1.size() == v2.size());
   std::size_t size_v = v1.size();
+  using result_type = typename inner_product_result_type<vector<Polynomial> >::type;
+  result_type res;
 
 #ifdef _OPENMP
-  std::vector<typename inner_product_result_type<vector<Polynomial> >::type> res(
-      omp_get_max_threads());
-#else
-  typename inner_product_result_type<vector<Polynomial> >::type res;
+#pragma omp declare reduction(vli_polynomial_sum:result_type : omp_out += omp_in) \
+    initializer(omp_priv = result_type())
+#pragma omp parallel for reduction(vli_polynomial_sum : res) schedule(dynamic)
 #endif
-
-#pragma omp parallel for schedule(dynamic)
   for (std::size_t i = 0; i < size_v; ++i) {
-#ifdef _OPENMP
-    res[omp_get_thread_num()] += v1[i] * v2[i];
-#else
     res += v1[i] * v2[i];
-#endif
   }
 
-#ifdef _OPENMP
-  for (int i = 1; i < omp_get_max_threads(); ++i) res[0] += res[i];
-#endif
-
-#ifdef _OPENMP
-  return res[0];
-#else
   return res;
-#endif
 }
 
 /**

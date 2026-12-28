@@ -36,7 +36,9 @@
 // TODO why is gmp needed?
 #include <gmpxx.h>
 
+#include <vli/integer.hpp>
 #include <vli/polynomial/polynomial.hpp>
+#include <vli/polynomial/vector_polynomial_cpu.hpp>
 
 using vli::var;
 typedef vli::polynomial<int, vli::max_order_each<4>, var<'x'>> Polynomial1;
@@ -170,6 +172,47 @@ TYPED_TEST(PolynomialTest, equal_constructor) {
   *(a.end() - 3) += 1;
 
   EXPECT_EQ(a == b, false);
+}
+
+template <typename Polynomial>
+void check_integer_polynomial_equality() {
+  typedef typename Polynomial::value_type coefficient_type;
+  Polynomial left;
+  Polynomial right;
+  EXPECT_TRUE(left == right);
+  EXPECT_TRUE(vli::is_zero(left));
+
+  for (std::size_t coefficient = 0; coefficient < left.size(); ++coefficient) {
+    for (std::size_t word = 0; word < coefficient_type::numwords; ++word) {
+      right[coefficient][word] = 1;
+      EXPECT_FALSE(left == right);
+      EXPECT_FALSE(vli::is_zero(right));
+      left[coefficient][word] = 1;
+      EXPECT_TRUE(left == right);
+      left[coefficient][word] = 0;
+      right[coefficient][word] = 0;
+    }
+  }
+  right[0] = coefficient_type(-1);
+  EXPECT_FALSE(vli::is_zero(right));
+}
+
+TEST(PolynomialIntegerTest, equality_and_zero_check_all_coefficient_words) {
+  check_integer_polynomial_equality<
+      vli::polynomial<vli::integer<128>, vli::max_order_each<2>, var<'x'>>>();
+  check_integer_polynomial_equality<
+      vli::polynomial<vli::integer<512>, vli::max_order_combined<2>, var<'x'>, var<'y'>>>();
+}
+
+TYPED_TEST(PolynomialTest, zero_check) {
+  TypeParam p;
+  EXPECT_TRUE(vli::is_zero(p));
+  for (typename TypeParam::iterator it = p.begin(); it != p.end(); ++it) {
+    *it = -1;
+    EXPECT_FALSE(vli::is_zero(p));
+    *it = 0;
+  }
+  EXPECT_TRUE(vli::is_zero(p));
 }
 
 TYPED_TEST(PolynomialTest, assignement_operator) {
@@ -384,4 +427,71 @@ TYPED_TEST(PolynomialTest, polynomial_multiply) {
   std::stringstream papb_str;
   papb_str << (pa * pb);
   EXPECT_EQ(papb_str.str(), (reference_data.get_result(2, pa)));
+}
+
+TYPED_TEST(PolynomialTest, multiply_keep_order_matches_full_product) {
+  typedef TypeParam Poly;
+  Poly pa;
+  Poly pb;
+  int index = 0;
+  for (typename Poly::iterator it = pa.begin(); it != pa.end(); ++it, ++index) *it = index % 3 - 1;
+  index = 0;
+  for (typename Poly::iterator it = pb.begin(); it != pb.end(); ++it, ++index) *it = index % 5 - 2;
+
+  Poly result = vli::multiply_keep_order(pa, pb);
+  auto full = pa * pb;
+  vli::detail::loop_helper<Poly>::apply(
+      result, [&](Poly const& p, typename Poly::element_descriptor const& element) {
+        EXPECT_EQ(p(element), full(element));
+      });
+}
+
+TYPED_TEST(PolynomialTest, truncate_inplace_preserves_requested_order) {
+  typedef TypeParam Poly;
+  for (unsigned int order = 0; order <= 2; order += 2) {
+    Poly p;
+    std::fill(p.begin(), p.end(), 1);
+    vli::truncate_inplace(p, order);
+
+    vli::detail::loop_helper<Poly>::apply(
+        p, [&](Poly const& value, typename Poly::element_descriptor const& element) {
+          unsigned int exponents[] = {exponent(element, typename vli::variable<Poly, 0>::type()),
+                                      exponent(element, typename vli::variable<Poly, 1>::type()),
+                                      exponent(element, typename vli::variable<Poly, 2>::type()),
+                                      exponent(element, typename vli::variable<Poly, 3>::type())};
+          bool keep = true;
+          if (std::is_same<typename Poly::max_order, vli::max_order_each<4>>::value) {
+            for (unsigned int exp : exponents) keep = keep && exp <= order;
+          } else {
+            keep = exponents[0] + exponents[1] + exponents[2] + exponents[3] <= order;
+          }
+          EXPECT_EQ(value(element), keep ? 1 : 0);
+        });
+  }
+}
+
+template <typename Polynomial>
+void check_inner_product_reduction() {
+  for (std::size_t size : {0u, 1u, 3u, 257u}) {
+    vli::vector<Polynomial> left(size);
+    vli::vector<Polynomial> right(size);
+    for (std::size_t index = 0; index < size; ++index) {
+      for (std::size_t coefficient = 0; coefficient < left[index].size(); ++coefficient) {
+        left[index][coefficient] =
+            typename Polynomial::value_type(static_cast<int>((index + coefficient) % 7) - 3);
+        right[index][coefficient] =
+            typename Polynomial::value_type(static_cast<int>((index + 2 * coefficient) % 5) - 2);
+      }
+    }
+    EXPECT_TRUE(vli::detail::inner_product_cpu(left, right) ==
+                vli::detail::inner_product_plain(left, right));
+  }
+}
+
+TEST(PolynomialInnerProductTest, reduction_matches_serial) {
+  check_inner_product_reduction<vli::polynomial<int, vli::max_order_each<2>, var<'x'>, var<'y'>>>();
+  check_inner_product_reduction<
+      vli::polynomial<vli::integer<128>, vli::max_order_each<2>, var<'x'>, var<'y'>>>();
+  check_inner_product_reduction<
+      vli::polynomial<mpz_class, vli::max_order_combined<2>, var<'x'>, var<'y'>>>();
 }

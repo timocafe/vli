@@ -30,6 +30,7 @@
 #ifndef VLI__POLYNOMIAL_TRAITS_HPP
 #define VLI__POLYNOMIAL_TRAITS_HPP
 
+#include <type_traits>
 #include <vli/polynomial/variable.hpp>
 
 /* \cond I do not need this part in the doc*/
@@ -46,13 +47,13 @@ struct polynomial_multiply_result_type {};
 
 template <typename Coeff, int Order, class Var0, class Var1, class Var2, class Var3>
 struct polynomial_multiply_result_type<
-    polynomial<Coeff, max_order_each<Order>, Var0, Var1, Var2, Var3> > {
+    polynomial<Coeff, max_order_each<Order>, Var0, Var1, Var2, Var3>> {
   typedef polynomial<Coeff, max_order_each<2 * Order>, Var0, Var1, Var2, Var3> type;
 };
 
 template <typename Coeff, int Order, class Var0, class Var1, class Var2, class Var3>
 struct polynomial_multiply_result_type<
-    polynomial<Coeff, max_order_combined<Order>, Var0, Var1, Var2, Var3> > {
+    polynomial<Coeff, max_order_combined<Order>, Var0, Var1, Var2, Var3>> {
   typedef polynomial<Coeff, max_order_combined<2 * Order>, Var0, Var1, Var2, Var3> type;
 };
 
@@ -61,7 +62,7 @@ struct polynomial_multiply_keep_order_result_type {};
 
 template <typename Coeff, class MaxOrder, class Var0, class Var1, class Var2, class Var3>
 struct polynomial_multiply_keep_order_result_type<
-    polynomial<Coeff, MaxOrder, Var0, Var1, Var2, Var3> > {
+    polynomial<Coeff, MaxOrder, Var0, Var1, Var2, Var3>> {
   typedef polynomial<Coeff, MaxOrder, Var0, Var1, Var2, Var3> type;
 };
 
@@ -73,25 +74,11 @@ struct max_order {
 template <class Polynomial>
 struct num_variables {};
 
-template <class Coeff, class MaxOrder, class Var0, class Var1, class Var2, class Var3>
-struct num_variables<polynomial<Coeff, MaxOrder, Var0, Var1, Var2, Var3> > {
-  static unsigned int const value = 4;
-};
-
-template <class Coeff, class MaxOrder, class Var0, class Var1, class Var2>
-struct num_variables<polynomial<Coeff, MaxOrder, Var0, Var1, Var2, no_variable> > {
-  static unsigned int const value = 3;
-};
-
-template <class Coeff, class MaxOrder, class Var0, class Var1>
-struct num_variables<polynomial<Coeff, MaxOrder, Var0, Var1, no_variable, no_variable> > {
-  static unsigned int const value = 2;
-};
-
-template <class Coeff, class MaxOrder, class Var0>
-struct num_variables<polynomial<Coeff, MaxOrder, Var0, no_variable, no_variable, no_variable> > {
-  static unsigned int const value = 1;
-};
+// Count variable types at compile time, excluding default no_variable placeholders.
+// The result is available as num_variables<Polynomial>::value.
+template <class Coeff, class MaxOrder, class... Variables>
+struct num_variables<polynomial<Coeff, MaxOrder, Variables...>>
+    : std::integral_constant<unsigned int, (0u + ... + !std::is_same_v<Variables, no_variable>)> {};
 
 template <class Polynomial, unsigned int N>
 struct variable {

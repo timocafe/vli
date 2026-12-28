@@ -77,7 +77,7 @@ struct truncate_helper {
   template <class Polynomial>
   void operator()(Polynomial& p, typename Polynomial::element_descriptor const& e) {}
 
-  template <class Coeff, unsigned int Order, class Var0, class Var1, class Var2, class Var3>
+  template <class Coeff, int Order, class Var0, class Var1, class Var2, class Var3>
   void operator()(polynomial<Coeff, max_order_each<Order>, Var0, Var1, Var2, Var3>& p,
                   typename polynomial<Coeff, max_order_each<Order>, Var0, Var1, Var2,
                                       Var3>::element_descriptor const& e) {
@@ -86,9 +86,9 @@ struct truncate_helper {
     if (exponent(e, Var2()) > truncation_order) p(e) = Coeff(0);
     if (exponent(e, Var3()) > truncation_order) p(e) = Coeff(0);
   }
-  template <class Coeff, unsigned int Order, class Var0, class Var1, class Var2, class Var3>
+  template <class Coeff, int Order, class Var0, class Var1, class Var2, class Var3>
   void operator()(polynomial<Coeff, max_order_combined<Order>, Var0, Var1, Var2, Var3>& p,
-                  typename polynomial<Coeff, max_order_each<Order>, Var0, Var1, Var2,
+                  typename polynomial<Coeff, max_order_combined<Order>, Var0, Var1, Var2,
                                       Var3>::element_descriptor const& e) {
     if (exponent(e, Var0()) + exponent(e, Var1()) + exponent(e, Var2()) + exponent(e, Var3()) >
         truncation_order)
@@ -112,8 +112,8 @@ struct loop_helper<polynomial<Coeff, max_order_each<Order>, Var0, Var1, Var2, Va
   typedef typename polynomial_type::element_descriptor element_descriptor;
   static unsigned int const num_vars = num_variables<polynomial_type>::value;
 
-  template <class Operation>
-  static void apply(polynomial_type const& p, Operation op) {
+  template <class Operation, class Polynomial>
+  static void apply(Polynomial& p, Operation op) {
     // We rely on the compiler to optimize loops like i=0..1
     for (exponent_type i = 0; i < stride<0, num_vars, Order>::value; ++i)
       for (exponent_type j = 0; j < stride<1, num_vars, Order>::value; ++j)
@@ -130,14 +130,14 @@ struct loop_helper<polynomial<Coeff, max_order_combined<Order>, Var0, Var1, Var2
   typedef typename polynomial_type::element_descriptor element_descriptor;
   static unsigned int const num_vars = num_variables<polynomial_type>::value;
 
-  template <class Operation>
-  static void apply(polynomial_type const& p, Operation op) {
+  template <class Operation, class Polynomial>
+  static void apply(Polynomial& p, Operation op) {
     element_descriptor el(0);
     apply_helper<Operation, 0>(p, op, el, exponent_type(0), Var0());
   }
 
-  template <class Operation, unsigned int N, class VarN>
-  static inline void apply_helper(polynomial_type const& p, Operation op, element_descriptor el,
+  template <class Operation, unsigned int N, class Polynomial, class VarN>
+  static inline void apply_helper(Polynomial& p, Operation op, element_descriptor el,
                                   exponent_type order_sum, VarN d) {
     for (exponent_type i = 0; i + order_sum < stride<N, num_vars, Order>::value; ++i) {
       exponent(el, VarN()) = i;
@@ -146,10 +146,9 @@ struct loop_helper<polynomial<Coeff, max_order_combined<Order>, Var0, Var1, Var2
     }
   }
 
-  template <class Operation, unsigned int N>
-  static inline void apply_helper(polynomial_type const& p, Operation op,
-                                  element_descriptor const& el, exponent_type order_sum,
-                                  no_variable d) {
+  template <class Operation, unsigned int N, class Polynomial>
+  static inline void apply_helper(Polynomial& p, Operation op, element_descriptor const& el,
+                                  exponent_type order_sum, no_variable d) {
     op(p, el);
   }
 
@@ -274,21 +273,14 @@ void negate(POLYNOMIAL_CLASS& p) {
 
 template <class Coeff, class MaxOrder, class Var0, class Var1, class Var2, class Var3>
 bool is_zero_helper(POLYNOMIAL_CLASS const& p) {
-  for (typename POLYNOMIAL_CLASS::const_iterator it = p.begin(); it != p.end(); ++it)
-    if (!is_zero(*it)) return false;
-  return true;
+  return std::all_of(p.begin(), p.end(),
+                     [](Coeff const& coefficient) { return is_zero(coefficient); });
 }
 
 template <class Polynomial>
 struct equal_helper {
   bool operator()(Polynomial const& p1, Polynomial const& p2) {
-    typename Polynomial::const_iterator it(p1.begin()), it2(p2.begin());
-    while (it != p1.end()) {
-      if (!(*it == *it2)) return false;
-      ++it;
-      ++it2;
-    }
-    return true;
+    return std::equal(p1.begin(), p1.end(), p2.begin());
   }
 };
 
@@ -445,7 +437,7 @@ struct polynomial_multiply_keep_order_helper<
     for (exponent_type i = 0; i < stride<0, num_vars, Order>::value; ++i)
       for (exponent_type i2 = 0; i2 + i < stride<0, num_vars, Order>::value; ++i2)
         for (exponent_type j = 0; j < stride<1, num_vars, Order>::value; ++j)
-          for (exponent_type j2 = 0; j2 + j < stride<2, num_vars, Order>::value; ++j2)
+          for (exponent_type j2 = 0; j2 + j < stride<1, num_vars, Order>::value; ++j2)
             for (exponent_type k = 0; k < stride<2, num_vars, Order>::value; ++k)
               for (exponent_type k2 = 0; k2 + k < stride<2, num_vars, Order>::value; ++k2)
                 for (exponent_type l = 0; l < stride<3, num_vars, Order>::value; ++l)
@@ -471,7 +463,6 @@ struct polynomial_multiply_keep_order_helper<
                     element_descriptor(0), 0, 0, Var0());
     return result;
   };
-  // TODO correct implementation
   // TODO this is a naive loop algorithm using element-wise access -> optimize
   template <unsigned int N, class VarN>
   static void apply_helper(result_type& result, polynomial_type const& p1,
@@ -480,7 +471,8 @@ struct polynomial_multiply_keep_order_helper<
                            exponent_type order_sum2, VarN d) {
     for (exponent_type i = 0; i + order_sum < stride<N, num_vars, Order>::value; ++i) {
       exponent(e1, VarN()) = i;
-      for (exponent_type i2 = 0; i2 + order_sum2 < stride<N, num_vars, Order>::value; ++i2) {
+      for (exponent_type i2 = 0;
+           i + i2 + order_sum + order_sum2 < stride<N, num_vars, Order>::value; ++i2) {
         exponent(e2, VarN()) = i2;
         exponent(er, VarN()) = i + i2;
         apply_helper<N + 1>(result, p1, p2, er, e1, e2, order_sum + i, order_sum2 + i2,
