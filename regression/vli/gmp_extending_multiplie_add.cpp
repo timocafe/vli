@@ -29,9 +29,57 @@
 
 #include <gmpxx.h>
 
+#include <random>
 #include <regression/vli/test_header.hpp>
 
 using namespace vli::test;
+
+TEST(integer_cpu, gmp_extending_multiplie_add_full_width) {
+  const uint64_t values[] = {0, 1, UINT64_C(0x7fffffffffffffff), UINT64_C(0x8000000000000000),
+                             UINT64_MAX};
+  for (uint64_t left_word : values) {
+    for (uint64_t right_word : values) {
+      for (uint64_t accumulator_word : values) {
+        integer_type left, right;
+        integer_type_double accumulator;
+        for (std::size_t index = 0; index < integer_type::numwords; ++index) {
+          left[index] = left_word;
+          right[index] = right_word;
+        }
+        for (std::size_t index = 0; index < integer_type_double::numwords; ++index)
+          accumulator[index] = accumulator_word;
+
+        mpz_class expected = mpz_class(accumulator) + mpz_class(left) * mpz_class(right);
+        mpz_fdiv_r_2exp(expected.get_mpz_t(), expected.get_mpz_t(), 2 * VLI_SIZE);
+        if (mpz_tstbit(expected.get_mpz_t(), 2 * VLI_SIZE - 1))
+          expected -= mpz_class(1) << (2 * VLI_SIZE);
+        multiply_add(accumulator, left, right);
+        ASSERT_EQ(mpz_class(accumulator), expected);
+      }
+    }
+  }
+}
+
+TEST(integer_cpu, gmp_extending_multiplie_add_random_full_width) {
+  std::mt19937_64 generator(0x71a10f55);
+  for (unsigned iteration = 0; iteration < 2000; ++iteration) {
+    integer_type left, right;
+    integer_type_double accumulator;
+    for (std::size_t index = 0; index < integer_type::numwords; ++index) {
+      left[index] = generator();
+      right[index] = generator();
+    }
+    for (std::size_t index = 0; index < integer_type_double::numwords; ++index)
+      accumulator[index] = generator();
+
+    mpz_class expected = mpz_class(accumulator) + mpz_class(left) * mpz_class(right);
+    mpz_fdiv_r_2exp(expected.get_mpz_t(), expected.get_mpz_t(), 2 * VLI_SIZE);
+    if (mpz_tstbit(expected.get_mpz_t(), 2 * VLI_SIZE - 1))
+      expected -= mpz_class(1) << (2 * VLI_SIZE);
+    multiply_add(accumulator, left, right);
+    ASSERT_EQ(mpz_class(accumulator), expected);
+  }
+}
 
 VLI_FUZZABLE_TEST(gmp_extending_multiplie_add) {
   integer_type a, b;

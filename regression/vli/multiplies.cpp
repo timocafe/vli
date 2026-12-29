@@ -135,3 +135,32 @@ VLI_STATIC_TEST(multiplies_carry) {
 
   EXPECT_EQ(a, c);
 }
+
+#if VLI_SIZE == 128 && (defined(__aarch64__) || defined(_M_ARM64)) && defined(__SIZEOF_INT128__)
+TEST(integer_cpu, arm64_mul_128_truncation_and_aliasing) {
+  const uint64_t values[] = {0, 1, UINT64_C(0x7fffffffffffffff),
+                             UINT64_C(0x8000000000000000), UINT64_MAX};
+  for (uint64_t left_low : values) {
+    for (uint64_t left_high : values) {
+      for (uint64_t right_low : values) {
+        for (uint64_t right_high : values) {
+          uint64_t left[] = {left_low, left_high};
+          const uint64_t right[] = {right_low, right_high};
+          const unsigned __int128 lhs = (static_cast<unsigned __int128>(left_high) << 64) | left_low;
+          const unsigned __int128 rhs = (static_cast<unsigned __int128>(right_high) << 64) | right_low;
+          const unsigned __int128 expected = lhs * rhs;
+          vli::detail::mul_arm64_128(left, right);
+          ASSERT_EQ(left[0], static_cast<uint64_t>(expected));
+          ASSERT_EQ(left[1], static_cast<uint64_t>(expected >> 64));
+        }
+      }
+      uint64_t value[] = {left_low, left_high};
+      const unsigned __int128 original = (static_cast<unsigned __int128>(left_high) << 64) | left_low;
+      const unsigned __int128 expected = original * original;
+      vli::detail::mul_arm64_128(value, value);
+      ASSERT_EQ(value[0], static_cast<uint64_t>(expected));
+      ASSERT_EQ(value[1], static_cast<uint64_t>(expected >> 64));
+    }
+  }
+}
+#endif

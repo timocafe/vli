@@ -33,12 +33,52 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 set (VLI_VERSION_MAJOR 1)
-set (VLI_VERSION_MINOR 2)
+set (VLI_VERSION_MINOR 1)
+set (VLI_VERSION_PATCH 1)
 
 list(APPEND CMAKE_MODULE_PATH ${PROJECT_SOURCE_DIR}/CMake
                               ${CMAKE_SOURCE_DIR}/CMake)
 
 include(clang-format)
+
+if(CMAKE_SYSTEM_PROCESSOR MATCHES "^(x86_64|AMD64|amd64)$")
+  include(CheckCXXCompilerFlag)
+  include(CheckCXXSourceRuns)
+  check_cxx_compiler_flag("-mbmi2" VLI_COMPILER_SUPPORTS_BMI2)
+  check_cxx_compiler_flag("-madx" VLI_COMPILER_SUPPORTS_ADX)
+  if(VLI_COMPILER_SUPPORTS_BMI2 AND VLI_COMPILER_SUPPORTS_ADX)
+    if(NOT CMAKE_CROSSCOMPILING)
+      set(CMAKE_REQUIRED_FLAGS "-mbmi2 -madx")
+      check_cxx_source_runs("
+        #include <cstdint>
+        int main() {
+          uint64_t a = 3, b = 5, lo = 0, hi = 0;
+          unsigned char cf = 0;
+          __asm__ __volatile__(
+              \"movq %2, %%rdx\\n\\t\"
+              \"mulxq %3, %0, %1\\n\\t\"
+              \"xorl %%eax, %%eax\\n\\t\"
+              \"adcxq %0, %1\\n\\t\"
+              \"adoxq %0, %1\\n\\t\"
+              \"setc %b4\"
+              : \"=&r\"(lo), \"=&r\"(hi), \"+r\"(a), \"+r\"(b), \"=q\"(cf)
+              :
+              : \"rax\", \"rdx\", \"cc\");
+          return (lo == 15) ? 0 : 1;
+        }
+      " VLI_CPU_SUPPORTS_BMI2_ADX)
+      unset(CMAKE_REQUIRED_FLAGS)
+    else()
+      set(VLI_CPU_SUPPORTS_BMI2_ADX FALSE)
+    endif()
+    if(VLI_CPU_SUPPORTS_BMI2_ADX)
+      message(STATUS "Enabling x86_64 BMI2 and ADX instructions (-mbmi2 -madx)")
+      add_compile_options(-mbmi2 -madx)
+    else()
+      message(STATUS "x86_64 BMI2/ADX not supported on host CPU; using baseline x86_64 kernels")
+    endif()
+  endif()
+endif()
 
 ########################################################################
 #

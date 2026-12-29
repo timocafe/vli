@@ -2,7 +2,7 @@
  *Very Large Integer Library, License - Version 1.1 - 2026
  *Andreas Hehn - Swiss Federal Institute of technology Zurich.
  *
-*Timothee Ewart *
+ *Timothee Ewart *
  *Permission is hereby granted, free of charge, to any person or organization
  *obtaining a copy of the software and accompanying documentation covered by
  *this license (the "Software") to use, reproduce, display, distribute,
