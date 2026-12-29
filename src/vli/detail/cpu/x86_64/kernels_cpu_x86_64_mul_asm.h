@@ -130,6 +130,358 @@ inline void mul_x86_64_256(uint64_t* x, uint64_t const* y) {
       : "rax", "rbx", "rcx", "rdx", "r8", "r9", "r10", "r11", "memory", "cc");
 }
 
+inline void mul_x86_64_384(uint64_t* x, uint64_t const* y) {
+  __asm__ __volatile__(
+      "xorl %%ebx, %%ebx\n\t"
+      "movq (%%rdi), %%rdx\n\t"
+      "mulxq (%%rsi), %%r8, %%r9\n\t"
+      "mulxq 8(%%rsi), %%rax, %%r10\n\t"
+      "adcxq %%rax, %%r9\n\t"
+      "mulxq 16(%%rsi), %%rax, %%r11\n\t"
+      "adcxq %%rax, %%r10\n\t"
+      "mulxq 24(%%rsi), %%rax, %%r12\n\t"
+      "adcxq %%rax, %%r11\n\t"
+      "mulxq 32(%%rsi), %%rax, %%r13\n\t"
+      "adcxq %%rax, %%r12\n\t"
+      "adcxq %%rbx, %%r13\n\t"
+      "movq 40(%%rsi), %%rax\n\t"
+      "imulq %%rdx, %%rax\n\t"
+      "addq %%rax, %%r13\n\t"
+
+      "movq 8(%%rdi), %%rdx\n\t"
+      "testl %%ebx, %%ebx\n\t"
+      "mulxq (%%rsi), %%rax, %%rcx\n\t"
+      "adcxq %%rax, %%r9\n\t"
+      "adoxq %%rcx, %%r10\n\t"
+      "mulxq 8(%%rsi), %%rax, %%rcx\n\t"
+      "adcxq %%rax, %%r10\n\t"
+      "adoxq %%rcx, %%r11\n\t"
+      "mulxq 16(%%rsi), %%rax, %%rcx\n\t"
+      "adcxq %%rax, %%r11\n\t"
+      "adoxq %%rcx, %%r12\n\t"
+      "mulxq 24(%%rsi), %%rax, %%rcx\n\t"
+      "adcxq %%rax, %%r12\n\t"
+      "adoxq %%rcx, %%r13\n\t"
+      "adcxq %%rbx, %%r13\n\t"
+      "movq 32(%%rsi), %%rax\n\t"
+      "imulq %%rdx, %%rax\n\t"
+      "addq %%rax, %%r13\n\t"
+
+      "movq 16(%%rdi), %%rdx\n\t"
+      "testl %%ebx, %%ebx\n\t"
+      "mulxq (%%rsi), %%rax, %%rcx\n\t"
+      "adcxq %%rax, %%r10\n\t"
+      "adoxq %%rcx, %%r11\n\t"
+      "mulxq 8(%%rsi), %%rax, %%rcx\n\t"
+      "adcxq %%rax, %%r11\n\t"
+      "adoxq %%rcx, %%r12\n\t"
+      "mulxq 16(%%rsi), %%rax, %%rcx\n\t"
+      "adcxq %%rax, %%r12\n\t"
+      "adoxq %%rcx, %%r13\n\t"
+      "adcxq %%rbx, %%r13\n\t"
+      "movq 24(%%rsi), %%rax\n\t"
+      "imulq %%rdx, %%rax\n\t"
+      "addq %%rax, %%r13\n\t"
+
+      "movq 24(%%rdi), %%rdx\n\t"
+      "testl %%ebx, %%ebx\n\t"
+      "mulxq (%%rsi), %%rax, %%rcx\n\t"
+      "adcxq %%rax, %%r11\n\t"
+      "adoxq %%rcx, %%r12\n\t"
+      "mulxq 8(%%rsi), %%rax, %%rcx\n\t"
+      "adcxq %%rax, %%r12\n\t"
+      "adoxq %%rcx, %%r13\n\t"
+      "adcxq %%rbx, %%r13\n\t"
+      "movq 16(%%rsi), %%rax\n\t"
+      "imulq %%rdx, %%rax\n\t"
+      "addq %%rax, %%r13\n\t"
+
+      "movq 32(%%rdi), %%rdx\n\t"
+      "testl %%ebx, %%ebx\n\t"
+      "mulxq (%%rsi), %%rax, %%rcx\n\t"
+      "adcxq %%rax, %%r12\n\t"
+      "adoxq %%rcx, %%r13\n\t"
+      "adcxq %%rbx, %%r13\n\t"
+      "movq 8(%%rsi), %%rax\n\t"
+      "imulq %%rdx, %%rax\n\t"
+      "addq %%rax, %%r13\n\t"
+
+      "movq 40(%%rdi), %%rax\n\t"
+      "imulq (%%rsi), %%rax\n\t"
+      "addq %%rax, %%r13\n\t"
+
+      "movq %%r8, (%%rdi)\n\t"
+      "movq %%r9, 8(%%rdi)\n\t"
+      "movq %%r10, 16(%%rdi)\n\t"
+      "movq %%r11, 24(%%rdi)\n\t"
+      "movq %%r12, 32(%%rdi)\n\t"
+      "movq %%r13, 40(%%rdi)\n\t"
+      :
+      : "D"(x), "S"(y)
+      : "rax", "rbx", "rcx", "rdx", "r8", "r9", "r10", "r11", "r12", "r13", "memory", "cc");
+}
+
+inline void mul_x86_64_448(uint64_t* x, uint64_t const* y) {
+  __asm__ __volatile__(
+      "xorl %%ebx, %%ebx\n\t"
+      "movq (%%rdi), %%rdx\n\t"
+      "mulxq (%%rsi), %%r8, %%r9\n\t"
+      "mulxq 8(%%rsi), %%rax, %%r10\n\t"
+      "adcxq %%rax, %%r9\n\t"
+      "mulxq 16(%%rsi), %%rax, %%r11\n\t"
+      "adcxq %%rax, %%r10\n\t"
+      "mulxq 24(%%rsi), %%rax, %%r12\n\t"
+      "adcxq %%rax, %%r11\n\t"
+      "mulxq 32(%%rsi), %%rax, %%r13\n\t"
+      "adcxq %%rax, %%r12\n\t"
+      "mulxq 40(%%rsi), %%rax, %%r14\n\t"
+      "adcxq %%rax, %%r13\n\t"
+      "adcxq %%rbx, %%r14\n\t"
+      "movq 48(%%rsi), %%rax\n\t"
+      "imulq %%rdx, %%rax\n\t"
+      "addq %%rax, %%r14\n\t"
+
+      "movq 8(%%rdi), %%rdx\n\t"
+      "testl %%ebx, %%ebx\n\t"
+      "mulxq (%%rsi), %%rax, %%rcx\n\t"
+      "adcxq %%rax, %%r9\n\t"
+      "adoxq %%rcx, %%r10\n\t"
+      "mulxq 8(%%rsi), %%rax, %%rcx\n\t"
+      "adcxq %%rax, %%r10\n\t"
+      "adoxq %%rcx, %%r11\n\t"
+      "mulxq 16(%%rsi), %%rax, %%rcx\n\t"
+      "adcxq %%rax, %%r11\n\t"
+      "adoxq %%rcx, %%r12\n\t"
+      "mulxq 24(%%rsi), %%rax, %%rcx\n\t"
+      "adcxq %%rax, %%r12\n\t"
+      "adoxq %%rcx, %%r13\n\t"
+      "mulxq 32(%%rsi), %%rax, %%rcx\n\t"
+      "adcxq %%rax, %%r13\n\t"
+      "adoxq %%rcx, %%r14\n\t"
+      "adcxq %%rbx, %%r14\n\t"
+      "movq 40(%%rsi), %%rax\n\t"
+      "imulq %%rdx, %%rax\n\t"
+      "addq %%rax, %%r14\n\t"
+
+      "movq 16(%%rdi), %%rdx\n\t"
+      "testl %%ebx, %%ebx\n\t"
+      "mulxq (%%rsi), %%rax, %%rcx\n\t"
+      "adcxq %%rax, %%r10\n\t"
+      "adoxq %%rcx, %%r11\n\t"
+      "mulxq 8(%%rsi), %%rax, %%rcx\n\t"
+      "adcxq %%rax, %%r11\n\t"
+      "adoxq %%rcx, %%r12\n\t"
+      "mulxq 16(%%rsi), %%rax, %%rcx\n\t"
+      "adcxq %%rax, %%r12\n\t"
+      "adoxq %%rcx, %%r13\n\t"
+      "mulxq 24(%%rsi), %%rax, %%rcx\n\t"
+      "adcxq %%rax, %%r13\n\t"
+      "adoxq %%rcx, %%r14\n\t"
+      "adcxq %%rbx, %%r14\n\t"
+      "movq 32(%%rsi), %%rax\n\t"
+      "imulq %%rdx, %%rax\n\t"
+      "addq %%rax, %%r14\n\t"
+
+      "movq 24(%%rdi), %%rdx\n\t"
+      "testl %%ebx, %%ebx\n\t"
+      "mulxq (%%rsi), %%rax, %%rcx\n\t"
+      "adcxq %%rax, %%r11\n\t"
+      "adoxq %%rcx, %%r12\n\t"
+      "mulxq 8(%%rsi), %%rax, %%rcx\n\t"
+      "adcxq %%rax, %%r12\n\t"
+      "adoxq %%rcx, %%r13\n\t"
+      "mulxq 16(%%rsi), %%rax, %%rcx\n\t"
+      "adcxq %%rax, %%r13\n\t"
+      "adoxq %%rcx, %%r14\n\t"
+      "adcxq %%rbx, %%r14\n\t"
+      "movq 24(%%rsi), %%rax\n\t"
+      "imulq %%rdx, %%rax\n\t"
+      "addq %%rax, %%r14\n\t"
+
+      "movq 32(%%rdi), %%rdx\n\t"
+      "testl %%ebx, %%ebx\n\t"
+      "mulxq (%%rsi), %%rax, %%rcx\n\t"
+      "adcxq %%rax, %%r12\n\t"
+      "adoxq %%rcx, %%r13\n\t"
+      "mulxq 8(%%rsi), %%rax, %%rcx\n\t"
+      "adcxq %%rax, %%r13\n\t"
+      "adoxq %%rcx, %%r14\n\t"
+      "adcxq %%rbx, %%r14\n\t"
+      "movq 16(%%rsi), %%rax\n\t"
+      "imulq %%rdx, %%rax\n\t"
+      "addq %%rax, %%r14\n\t"
+
+      "movq 40(%%rdi), %%rdx\n\t"
+      "testl %%ebx, %%ebx\n\t"
+      "mulxq (%%rsi), %%rax, %%rcx\n\t"
+      "adcxq %%rax, %%r13\n\t"
+      "adoxq %%rcx, %%r14\n\t"
+      "adcxq %%rbx, %%r14\n\t"
+      "movq 8(%%rsi), %%rax\n\t"
+      "imulq %%rdx, %%rax\n\t"
+      "addq %%rax, %%r14\n\t"
+
+      "movq 48(%%rdi), %%rax\n\t"
+      "imulq (%%rsi), %%rax\n\t"
+      "addq %%rax, %%r14\n\t"
+
+      "movq %%r8, (%%rdi)\n\t"
+      "movq %%r9, 8(%%rdi)\n\t"
+      "movq %%r10, 16(%%rdi)\n\t"
+      "movq %%r11, 24(%%rdi)\n\t"
+      "movq %%r12, 32(%%rdi)\n\t"
+      "movq %%r13, 40(%%rdi)\n\t"
+      "movq %%r14, 48(%%rdi)\n\t"
+      :
+      : "D"(x), "S"(y)
+      : "rax", "rbx", "rcx", "rdx", "r8", "r9", "r10", "r11", "r12", "r13", "r14", "memory", "cc");
+}
+
+inline void mul_x86_64_512(uint64_t* x, uint64_t const* y) {
+  __asm__ __volatile__(
+      "xorl %%ebx, %%ebx\n\t"
+      "movq (%%rdi), %%rdx\n\t"
+      "mulxq (%%rsi), %%r8, %%r9\n\t"
+      "mulxq 8(%%rsi), %%rax, %%r10\n\t"
+      "adcxq %%rax, %%r9\n\t"
+      "mulxq 16(%%rsi), %%rax, %%r11\n\t"
+      "adcxq %%rax, %%r10\n\t"
+      "mulxq 24(%%rsi), %%rax, %%r12\n\t"
+      "adcxq %%rax, %%r11\n\t"
+      "mulxq 32(%%rsi), %%rax, %%r13\n\t"
+      "adcxq %%rax, %%r12\n\t"
+      "mulxq 40(%%rsi), %%rax, %%r14\n\t"
+      "adcxq %%rax, %%r13\n\t"
+      "mulxq 48(%%rsi), %%rax, %%r15\n\t"
+      "adcxq %%rax, %%r14\n\t"
+      "adcxq %%rbx, %%r15\n\t"
+      "movq 56(%%rsi), %%rax\n\t"
+      "imulq %%rdx, %%rax\n\t"
+      "addq %%rax, %%r15\n\t"
+
+      "movq 8(%%rdi), %%rdx\n\t"
+      "testl %%ebx, %%ebx\n\t"
+      "mulxq (%%rsi), %%rax, %%rcx\n\t"
+      "adcxq %%rax, %%r9\n\t"
+      "adoxq %%rcx, %%r10\n\t"
+      "mulxq 8(%%rsi), %%rax, %%rcx\n\t"
+      "adcxq %%rax, %%r10\n\t"
+      "adoxq %%rcx, %%r11\n\t"
+      "mulxq 16(%%rsi), %%rax, %%rcx\n\t"
+      "adcxq %%rax, %%r11\n\t"
+      "adoxq %%rcx, %%r12\n\t"
+      "mulxq 24(%%rsi), %%rax, %%rcx\n\t"
+      "adcxq %%rax, %%r12\n\t"
+      "adoxq %%rcx, %%r13\n\t"
+      "mulxq 32(%%rsi), %%rax, %%rcx\n\t"
+      "adcxq %%rax, %%r13\n\t"
+      "adoxq %%rcx, %%r14\n\t"
+      "mulxq 40(%%rsi), %%rax, %%rcx\n\t"
+      "adcxq %%rax, %%r14\n\t"
+      "adoxq %%rcx, %%r15\n\t"
+      "adcxq %%rbx, %%r15\n\t"
+      "movq 48(%%rsi), %%rax\n\t"
+      "imulq %%rdx, %%rax\n\t"
+      "addq %%rax, %%r15\n\t"
+
+      "movq 16(%%rdi), %%rdx\n\t"
+      "testl %%ebx, %%ebx\n\t"
+      "mulxq (%%rsi), %%rax, %%rcx\n\t"
+      "adcxq %%rax, %%r10\n\t"
+      "adoxq %%rcx, %%r11\n\t"
+      "mulxq 8(%%rsi), %%rax, %%rcx\n\t"
+      "adcxq %%rax, %%r11\n\t"
+      "adoxq %%rcx, %%r12\n\t"
+      "mulxq 16(%%rsi), %%rax, %%rcx\n\t"
+      "adcxq %%rax, %%r12\n\t"
+      "adoxq %%rcx, %%r13\n\t"
+      "mulxq 24(%%rsi), %%rax, %%rcx\n\t"
+      "adcxq %%rax, %%r13\n\t"
+      "adoxq %%rcx, %%r14\n\t"
+      "mulxq 32(%%rsi), %%rax, %%rcx\n\t"
+      "adcxq %%rax, %%r14\n\t"
+      "adoxq %%rcx, %%r15\n\t"
+      "adcxq %%rbx, %%r15\n\t"
+      "movq 40(%%rsi), %%rax\n\t"
+      "imulq %%rdx, %%rax\n\t"
+      "addq %%rax, %%r15\n\t"
+
+      "movq 24(%%rdi), %%rdx\n\t"
+      "testl %%ebx, %%ebx\n\t"
+      "mulxq (%%rsi), %%rax, %%rcx\n\t"
+      "adcxq %%rax, %%r11\n\t"
+      "adoxq %%rcx, %%r12\n\t"
+      "mulxq 8(%%rsi), %%rax, %%rcx\n\t"
+      "adcxq %%rax, %%r12\n\t"
+      "adoxq %%rcx, %%r13\n\t"
+      "mulxq 16(%%rsi), %%rax, %%rcx\n\t"
+      "adcxq %%rax, %%r13\n\t"
+      "adoxq %%rcx, %%r14\n\t"
+      "mulxq 24(%%rsi), %%rax, %%rcx\n\t"
+      "adcxq %%rax, %%r14\n\t"
+      "adoxq %%rcx, %%r15\n\t"
+      "adcxq %%rbx, %%r15\n\t"
+      "movq 32(%%rsi), %%rax\n\t"
+      "imulq %%rdx, %%rax\n\t"
+      "addq %%rax, %%r15\n\t"
+
+      "movq 32(%%rdi), %%rdx\n\t"
+      "testl %%ebx, %%ebx\n\t"
+      "mulxq (%%rsi), %%rax, %%rcx\n\t"
+      "adcxq %%rax, %%r12\n\t"
+      "adoxq %%rcx, %%r13\n\t"
+      "mulxq 8(%%rsi), %%rax, %%rcx\n\t"
+      "adcxq %%rax, %%r13\n\t"
+      "adoxq %%rcx, %%r14\n\t"
+      "mulxq 16(%%rsi), %%rax, %%rcx\n\t"
+      "adcxq %%rax, %%r14\n\t"
+      "adoxq %%rcx, %%r15\n\t"
+      "adcxq %%rbx, %%r15\n\t"
+      "movq 24(%%rsi), %%rax\n\t"
+      "imulq %%rdx, %%rax\n\t"
+      "addq %%rax, %%r15\n\t"
+
+      "movq 40(%%rdi), %%rdx\n\t"
+      "testl %%ebx, %%ebx\n\t"
+      "mulxq (%%rsi), %%rax, %%rcx\n\t"
+      "adcxq %%rax, %%r13\n\t"
+      "adoxq %%rcx, %%r14\n\t"
+      "mulxq 8(%%rsi), %%rax, %%rcx\n\t"
+      "adcxq %%rax, %%r14\n\t"
+      "adoxq %%rcx, %%r15\n\t"
+      "adcxq %%rbx, %%r15\n\t"
+      "movq 16(%%rsi), %%rax\n\t"
+      "imulq %%rdx, %%rax\n\t"
+      "addq %%rax, %%r15\n\t"
+
+      "movq 48(%%rdi), %%rdx\n\t"
+      "testl %%ebx, %%ebx\n\t"
+      "mulxq (%%rsi), %%rax, %%rcx\n\t"
+      "adcxq %%rax, %%r14\n\t"
+      "adoxq %%rcx, %%r15\n\t"
+      "adcxq %%rbx, %%r15\n\t"
+      "movq 8(%%rsi), %%rax\n\t"
+      "imulq %%rdx, %%rax\n\t"
+      "addq %%rax, %%r15\n\t"
+
+      "movq 56(%%rdi), %%rax\n\t"
+      "imulq (%%rsi), %%rax\n\t"
+      "addq %%rax, %%r15\n\t"
+
+      "movq %%r8, (%%rdi)\n\t"
+      "movq %%r9, 8(%%rdi)\n\t"
+      "movq %%r10, 16(%%rdi)\n\t"
+      "movq %%r11, 24(%%rdi)\n\t"
+      "movq %%r12, 32(%%rdi)\n\t"
+      "movq %%r13, 40(%%rdi)\n\t"
+      "movq %%r14, 48(%%rdi)\n\t"
+      "movq %%r15, 56(%%rdi)\n\t"
+      :
+      : "D"(x), "S"(y)
+      : "rax", "rbx", "rcx", "rdx", "r8", "r9", "r10", "r11", "r12", "r13", "r14", "r15", "memory",
+        "cc");
+}
+
 #else
 
 inline void mul_x86_64_128(uint64_t* x, uint64_t const* y) {
@@ -231,6 +583,468 @@ inline void mul_x86_64_256(uint64_t* x, uint64_t const* y) {
       :
       : "D"(x), "S"(y)
       : "rax", "rcx", "rdx", "r8", "r9", "r10", "r11", "memory", "cc");
+}
+
+inline void mul_x86_64_384(uint64_t* x, uint64_t const* y) {
+  __asm__ __volatile__(
+      "movq (%%rsi), %%rax\n\t"
+      "mulq (%%rdi)\n\t"
+      "movq %%rax, %%r8\n\t"
+      "movq %%rdx, %%r9\n\t"
+      "movq 8(%%rsi), %%rax\n\t"
+      "mulq (%%rdi)\n\t"
+      "addq %%rax, %%r9\n\t"
+      "movq %%rdx, %%r10\n\t"
+      "adcq $0, %%r10\n\t"
+      "movq 16(%%rsi), %%rax\n\t"
+      "mulq (%%rdi)\n\t"
+      "addq %%rax, %%r10\n\t"
+      "movq %%rdx, %%r11\n\t"
+      "adcq $0, %%r11\n\t"
+      "movq 24(%%rsi), %%rax\n\t"
+      "mulq (%%rdi)\n\t"
+      "addq %%rax, %%r11\n\t"
+      "movq %%rdx, %%r12\n\t"
+      "adcq $0, %%r12\n\t"
+      "movq 32(%%rsi), %%rax\n\t"
+      "mulq (%%rdi)\n\t"
+      "addq %%rax, %%r12\n\t"
+      "movq %%rdx, %%r13\n\t"
+      "adcq $0, %%r13\n\t"
+      "movq 40(%%rsi), %%rax\n\t"
+      "imulq (%%rdi), %%rax\n\t"
+      "addq %%rax, %%r13\n\t"
+
+      "movq (%%rsi), %%rax\n\t"
+      "mulq 8(%%rdi)\n\t"
+      "addq %%rax, %%r9\n\t"
+      "adcq %%rdx, %%r10\n\t"
+      "adcq $0, %%r11\n\t"
+      "adcq $0, %%r12\n\t"
+      "adcq $0, %%r13\n\t"
+      "movq 8(%%rsi), %%rax\n\t"
+      "mulq 8(%%rdi)\n\t"
+      "addq %%rax, %%r10\n\t"
+      "adcq %%rdx, %%r11\n\t"
+      "adcq $0, %%r12\n\t"
+      "adcq $0, %%r13\n\t"
+      "movq 16(%%rsi), %%rax\n\t"
+      "mulq 8(%%rdi)\n\t"
+      "addq %%rax, %%r11\n\t"
+      "adcq %%rdx, %%r12\n\t"
+      "adcq $0, %%r13\n\t"
+      "movq 24(%%rsi), %%rax\n\t"
+      "mulq 8(%%rdi)\n\t"
+      "addq %%rax, %%r12\n\t"
+      "adcq %%rdx, %%r13\n\t"
+      "movq 32(%%rsi), %%rax\n\t"
+      "imulq 8(%%rdi), %%rax\n\t"
+      "addq %%rax, %%r13\n\t"
+
+      "movq (%%rsi), %%rax\n\t"
+      "mulq 16(%%rdi)\n\t"
+      "addq %%rax, %%r10\n\t"
+      "adcq %%rdx, %%r11\n\t"
+      "adcq $0, %%r12\n\t"
+      "adcq $0, %%r13\n\t"
+      "movq 8(%%rsi), %%rax\n\t"
+      "mulq 16(%%rdi)\n\t"
+      "addq %%rax, %%r11\n\t"
+      "adcq %%rdx, %%r12\n\t"
+      "adcq $0, %%r13\n\t"
+      "movq 16(%%rsi), %%rax\n\t"
+      "mulq 16(%%rdi)\n\t"
+      "addq %%rax, %%r12\n\t"
+      "adcq %%rdx, %%r13\n\t"
+      "movq 24(%%rsi), %%rax\n\t"
+      "imulq 16(%%rdi), %%rax\n\t"
+      "addq %%rax, %%r13\n\t"
+
+      "movq (%%rsi), %%rax\n\t"
+      "mulq 24(%%rdi)\n\t"
+      "addq %%rax, %%r11\n\t"
+      "adcq %%rdx, %%r12\n\t"
+      "adcq $0, %%r13\n\t"
+      "movq 8(%%rsi), %%rax\n\t"
+      "mulq 24(%%rdi)\n\t"
+      "addq %%rax, %%r12\n\t"
+      "adcq %%rdx, %%r13\n\t"
+      "movq 16(%%rsi), %%rax\n\t"
+      "imulq 24(%%rdi), %%rax\n\t"
+      "addq %%rax, %%r13\n\t"
+
+      "movq (%%rsi), %%rax\n\t"
+      "mulq 32(%%rdi)\n\t"
+      "addq %%rax, %%r12\n\t"
+      "adcq %%rdx, %%r13\n\t"
+      "movq 8(%%rsi), %%rax\n\t"
+      "imulq 32(%%rdi), %%rax\n\t"
+      "addq %%rax, %%r13\n\t"
+
+      "movq (%%rsi), %%rax\n\t"
+      "imulq 40(%%rdi), %%rax\n\t"
+      "addq %%rax, %%r13\n\t"
+
+      "movq %%r8, (%%rdi)\n\t"
+      "movq %%r9, 8(%%rdi)\n\t"
+      "movq %%r10, 16(%%rdi)\n\t"
+      "movq %%r11, 24(%%rdi)\n\t"
+      "movq %%r12, 32(%%rdi)\n\t"
+      "movq %%r13, 40(%%rdi)\n\t"
+      :
+      : "D"(x), "S"(y)
+      : "rax", "rdx", "r8", "r9", "r10", "r11", "r12", "r13", "memory", "cc");
+}
+
+inline void mul_x86_64_448(uint64_t* x, uint64_t const* y) {
+  __asm__ __volatile__(
+      "movq (%%rsi), %%rax\n\t"
+      "mulq (%%rdi)\n\t"
+      "movq %%rax, %%r8\n\t"
+      "movq %%rdx, %%r9\n\t"
+      "movq 8(%%rsi), %%rax\n\t"
+      "mulq (%%rdi)\n\t"
+      "addq %%rax, %%r9\n\t"
+      "movq %%rdx, %%r10\n\t"
+      "adcq $0, %%r10\n\t"
+      "movq 16(%%rsi), %%rax\n\t"
+      "mulq (%%rdi)\n\t"
+      "addq %%rax, %%r10\n\t"
+      "movq %%rdx, %%r11\n\t"
+      "adcq $0, %%r11\n\t"
+      "movq 24(%%rsi), %%rax\n\t"
+      "mulq (%%rdi)\n\t"
+      "addq %%rax, %%r11\n\t"
+      "movq %%rdx, %%r12\n\t"
+      "adcq $0, %%r12\n\t"
+      "movq 32(%%rsi), %%rax\n\t"
+      "mulq (%%rdi)\n\t"
+      "addq %%rax, %%r12\n\t"
+      "movq %%rdx, %%r13\n\t"
+      "adcq $0, %%r13\n\t"
+      "movq 40(%%rsi), %%rax\n\t"
+      "mulq (%%rdi)\n\t"
+      "addq %%rax, %%r13\n\t"
+      "movq %%rdx, %%r14\n\t"
+      "adcq $0, %%r14\n\t"
+      "movq 48(%%rsi), %%rax\n\t"
+      "imulq (%%rdi), %%rax\n\t"
+      "addq %%rax, %%r14\n\t"
+
+      "movq (%%rsi), %%rax\n\t"
+      "mulq 8(%%rdi)\n\t"
+      "addq %%rax, %%r9\n\t"
+      "adcq %%rdx, %%r10\n\t"
+      "adcq $0, %%r11\n\t"
+      "adcq $0, %%r12\n\t"
+      "adcq $0, %%r13\n\t"
+      "adcq $0, %%r14\n\t"
+      "movq 8(%%rsi), %%rax\n\t"
+      "mulq 8(%%rdi)\n\t"
+      "addq %%rax, %%r10\n\t"
+      "adcq %%rdx, %%r11\n\t"
+      "adcq $0, %%r12\n\t"
+      "adcq $0, %%r13\n\t"
+      "adcq $0, %%r14\n\t"
+      "movq 16(%%rsi), %%rax\n\t"
+      "mulq 8(%%rdi)\n\t"
+      "addq %%rax, %%r11\n\t"
+      "adcq %%rdx, %%r12\n\t"
+      "adcq $0, %%r13\n\t"
+      "adcq $0, %%r14\n\t"
+      "movq 24(%%rsi), %%rax\n\t"
+      "mulq 8(%%rdi)\n\t"
+      "addq %%rax, %%r12\n\t"
+      "adcq %%rdx, %%r13\n\t"
+      "adcq $0, %%r14\n\t"
+      "movq 32(%%rsi), %%rax\n\t"
+      "mulq 8(%%rdi)\n\t"
+      "addq %%rax, %%r13\n\t"
+      "adcq %%rdx, %%r14\n\t"
+      "movq 40(%%rsi), %%rax\n\t"
+      "imulq 8(%%rdi), %%rax\n\t"
+      "addq %%rax, %%r14\n\t"
+
+      "movq (%%rsi), %%rax\n\t"
+      "mulq 16(%%rdi)\n\t"
+      "addq %%rax, %%r10\n\t"
+      "adcq %%rdx, %%r11\n\t"
+      "adcq $0, %%r12\n\t"
+      "adcq $0, %%r13\n\t"
+      "adcq $0, %%r14\n\t"
+      "movq 8(%%rsi), %%rax\n\t"
+      "mulq 16(%%rdi)\n\t"
+      "addq %%rax, %%r11\n\t"
+      "adcq %%rdx, %%r12\n\t"
+      "adcq $0, %%r13\n\t"
+      "adcq $0, %%r14\n\t"
+      "movq 16(%%rsi), %%rax\n\t"
+      "mulq 16(%%rdi)\n\t"
+      "addq %%rax, %%r12\n\t"
+      "adcq %%rdx, %%r13\n\t"
+      "adcq $0, %%r14\n\t"
+      "movq 24(%%rsi), %%rax\n\t"
+      "mulq 16(%%rdi)\n\t"
+      "addq %%rax, %%r13\n\t"
+      "adcq %%rdx, %%r14\n\t"
+      "movq 32(%%rsi), %%rax\n\t"
+      "imulq 16(%%rdi), %%rax\n\t"
+      "addq %%rax, %%r14\n\t"
+
+      "movq (%%rsi), %%rax\n\t"
+      "mulq 24(%%rdi)\n\t"
+      "addq %%rax, %%r11\n\t"
+      "adcq %%rdx, %%r12\n\t"
+      "adcq $0, %%r13\n\t"
+      "adcq $0, %%r14\n\t"
+      "movq 8(%%rsi), %%rax\n\t"
+      "mulq 24(%%rdi)\n\t"
+      "addq %%rax, %%r12\n\t"
+      "adcq %%rdx, %%r13\n\t"
+      "adcq $0, %%r14\n\t"
+      "movq 16(%%rsi), %%rax\n\t"
+      "mulq 24(%%rdi)\n\t"
+      "addq %%rax, %%r13\n\t"
+      "adcq %%rdx, %%r14\n\t"
+      "movq 24(%%rsi), %%rax\n\t"
+      "imulq 24(%%rdi), %%rax\n\t"
+      "addq %%rax, %%r14\n\t"
+
+      "movq (%%rsi), %%rax\n\t"
+      "mulq 32(%%rdi)\n\t"
+      "addq %%rax, %%r12\n\t"
+      "adcq %%rdx, %%r13\n\t"
+      "adcq $0, %%r14\n\t"
+      "movq 8(%%rsi), %%rax\n\t"
+      "mulq 32(%%rdi)\n\t"
+      "addq %%rax, %%r13\n\t"
+      "adcq %%rdx, %%r14\n\t"
+      "movq 16(%%rsi), %%rax\n\t"
+      "imulq 32(%%rdi), %%rax\n\t"
+      "addq %%rax, %%r14\n\t"
+
+      "movq (%%rsi), %%rax\n\t"
+      "mulq 40(%%rdi)\n\t"
+      "addq %%rax, %%r13\n\t"
+      "adcq %%rdx, %%r14\n\t"
+      "movq 8(%%rsi), %%rax\n\t"
+      "imulq 40(%%rdi), %%rax\n\t"
+      "addq %%rax, %%r14\n\t"
+
+      "movq (%%rsi), %%rax\n\t"
+      "imulq 48(%%rdi), %%rax\n\t"
+      "addq %%rax, %%r14\n\t"
+
+      "movq %%r8, (%%rdi)\n\t"
+      "movq %%r9, 8(%%rdi)\n\t"
+      "movq %%r10, 16(%%rdi)\n\t"
+      "movq %%r11, 24(%%rdi)\n\t"
+      "movq %%r12, 32(%%rdi)\n\t"
+      "movq %%r13, 40(%%rdi)\n\t"
+      "movq %%r14, 48(%%rdi)\n\t"
+      :
+      : "D"(x), "S"(y)
+      : "rax", "rdx", "r8", "r9", "r10", "r11", "r12", "r13", "r14", "memory", "cc");
+}
+
+inline void mul_x86_64_512(uint64_t* x, uint64_t const* y) {
+  __asm__ __volatile__(
+      "movq (%%rsi), %%rax\n\t"
+      "mulq (%%rdi)\n\t"
+      "movq %%rax, %%r8\n\t"
+      "movq %%rdx, %%r9\n\t"
+      "movq 8(%%rsi), %%rax\n\t"
+      "mulq (%%rdi)\n\t"
+      "addq %%rax, %%r9\n\t"
+      "movq %%rdx, %%r10\n\t"
+      "adcq $0, %%r10\n\t"
+      "movq 16(%%rsi), %%rax\n\t"
+      "mulq (%%rdi)\n\t"
+      "addq %%rax, %%r10\n\t"
+      "movq %%rdx, %%r11\n\t"
+      "adcq $0, %%r11\n\t"
+      "movq 24(%%rsi), %%rax\n\t"
+      "mulq (%%rdi)\n\t"
+      "addq %%rax, %%r11\n\t"
+      "movq %%rdx, %%r12\n\t"
+      "adcq $0, %%r12\n\t"
+      "movq 32(%%rsi), %%rax\n\t"
+      "mulq (%%rdi)\n\t"
+      "addq %%rax, %%r12\n\t"
+      "movq %%rdx, %%r13\n\t"
+      "adcq $0, %%r13\n\t"
+      "movq 40(%%rsi), %%rax\n\t"
+      "mulq (%%rdi)\n\t"
+      "addq %%rax, %%r13\n\t"
+      "movq %%rdx, %%r14\n\t"
+      "adcq $0, %%r14\n\t"
+      "movq 48(%%rsi), %%rax\n\t"
+      "mulq (%%rdi)\n\t"
+      "addq %%rax, %%r14\n\t"
+      "movq %%rdx, %%r15\n\t"
+      "adcq $0, %%r15\n\t"
+      "movq 56(%%rsi), %%rax\n\t"
+      "imulq (%%rdi), %%rax\n\t"
+      "addq %%rax, %%r15\n\t"
+
+      "movq (%%rsi), %%rax\n\t"
+      "mulq 8(%%rdi)\n\t"
+      "addq %%rax, %%r9\n\t"
+      "adcq %%rdx, %%r10\n\t"
+      "adcq $0, %%r11\n\t"
+      "adcq $0, %%r12\n\t"
+      "adcq $0, %%r13\n\t"
+      "adcq $0, %%r14\n\t"
+      "adcq $0, %%r15\n\t"
+      "movq 8(%%rsi), %%rax\n\t"
+      "mulq 8(%%rdi)\n\t"
+      "addq %%rax, %%r10\n\t"
+      "adcq %%rdx, %%r11\n\t"
+      "adcq $0, %%r12\n\t"
+      "adcq $0, %%r13\n\t"
+      "adcq $0, %%r14\n\t"
+      "adcq $0, %%r15\n\t"
+      "movq 16(%%rsi), %%rax\n\t"
+      "mulq 8(%%rdi)\n\t"
+      "addq %%rax, %%r11\n\t"
+      "adcq %%rdx, %%r12\n\t"
+      "adcq $0, %%r13\n\t"
+      "adcq $0, %%r14\n\t"
+      "adcq $0, %%r15\n\t"
+      "movq 24(%%rsi), %%rax\n\t"
+      "mulq 8(%%rdi)\n\t"
+      "addq %%rax, %%r12\n\t"
+      "adcq %%rdx, %%r13\n\t"
+      "adcq $0, %%r14\n\t"
+      "adcq $0, %%r15\n\t"
+      "movq 32(%%rsi), %%rax\n\t"
+      "mulq 8(%%rdi)\n\t"
+      "addq %%rax, %%r13\n\t"
+      "adcq %%rdx, %%r14\n\t"
+      "adcq $0, %%r15\n\t"
+      "movq 40(%%rsi), %%rax\n\t"
+      "mulq 8(%%rdi)\n\t"
+      "addq %%rax, %%r14\n\t"
+      "adcq %%rdx, %%r15\n\t"
+      "movq 48(%%rsi), %%rax\n\t"
+      "imulq 8(%%rdi), %%rax\n\t"
+      "addq %%rax, %%r15\n\t"
+
+      "movq (%%rsi), %%rax\n\t"
+      "mulq 16(%%rdi)\n\t"
+      "addq %%rax, %%r10\n\t"
+      "adcq %%rdx, %%r11\n\t"
+      "adcq $0, %%r12\n\t"
+      "adcq $0, %%r13\n\t"
+      "adcq $0, %%r14\n\t"
+      "adcq $0, %%r15\n\t"
+      "movq 8(%%rsi), %%rax\n\t"
+      "mulq 16(%%rdi)\n\t"
+      "addq %%rax, %%r11\n\t"
+      "adcq %%rdx, %%r12\n\t"
+      "adcq $0, %%r13\n\t"
+      "adcq $0, %%r14\n\t"
+      "adcq $0, %%r15\n\t"
+      "movq 16(%%rsi), %%rax\n\t"
+      "mulq 16(%%rdi)\n\t"
+      "addq %%rax, %%r12\n\t"
+      "adcq %%rdx, %%r13\n\t"
+      "adcq $0, %%r14\n\t"
+      "adcq $0, %%r15\n\t"
+      "movq 24(%%rsi), %%rax\n\t"
+      "mulq 16(%%rdi)\n\t"
+      "addq %%rax, %%r13\n\t"
+      "adcq %%rdx, %%r14\n\t"
+      "adcq $0, %%r15\n\t"
+      "movq 32(%%rsi), %%rax\n\t"
+      "mulq 16(%%rdi)\n\t"
+      "addq %%rax, %%r14\n\t"
+      "adcq %%rdx, %%r15\n\t"
+      "movq 40(%%rsi), %%rax\n\t"
+      "imulq 16(%%rdi), %%rax\n\t"
+      "addq %%rax, %%r15\n\t"
+
+      "movq (%%rsi), %%rax\n\t"
+      "mulq 24(%%rdi)\n\t"
+      "addq %%rax, %%r11\n\t"
+      "adcq %%rdx, %%r12\n\t"
+      "adcq $0, %%r13\n\t"
+      "adcq $0, %%r14\n\t"
+      "adcq $0, %%r15\n\t"
+      "movq 8(%%rsi), %%rax\n\t"
+      "mulq 24(%%rdi)\n\t"
+      "addq %%rax, %%r12\n\t"
+      "adcq %%rdx, %%r13\n\t"
+      "adcq $0, %%r14\n\t"
+      "adcq $0, %%r15\n\t"
+      "movq 16(%%rsi), %%rax\n\t"
+      "mulq 24(%%rdi)\n\t"
+      "addq %%rax, %%r13\n\t"
+      "adcq %%rdx, %%r14\n\t"
+      "adcq $0, %%r15\n\t"
+      "movq 24(%%rsi), %%rax\n\t"
+      "mulq 24(%%rdi)\n\t"
+      "addq %%rax, %%r14\n\t"
+      "adcq %%rdx, %%r15\n\t"
+      "movq 32(%%rsi), %%rax\n\t"
+      "imulq 24(%%rdi), %%rax\n\t"
+      "addq %%rax, %%r15\n\t"
+
+      "movq (%%rsi), %%rax\n\t"
+      "mulq 32(%%rdi)\n\t"
+      "addq %%rax, %%r12\n\t"
+      "adcq %%rdx, %%r13\n\t"
+      "adcq $0, %%r14\n\t"
+      "adcq $0, %%r15\n\t"
+      "movq 8(%%rsi), %%rax\n\t"
+      "mulq 32(%%rdi)\n\t"
+      "addq %%rax, %%r13\n\t"
+      "adcq %%rdx, %%r14\n\t"
+      "adcq $0, %%r15\n\t"
+      "movq 16(%%rsi), %%rax\n\t"
+      "mulq 32(%%rdi)\n\t"
+      "addq %%rax, %%r14\n\t"
+      "adcq %%rdx, %%r15\n\t"
+      "movq 24(%%rsi), %%rax\n\t"
+      "imulq 32(%%rdi), %%rax\n\t"
+      "addq %%rax, %%r15\n\t"
+
+      "movq (%%rsi), %%rax\n\t"
+      "mulq 40(%%rdi)\n\t"
+      "addq %%rax, %%r13\n\t"
+      "adcq %%rdx, %%r14\n\t"
+      "adcq $0, %%r15\n\t"
+      "movq 8(%%rsi), %%rax\n\t"
+      "mulq 40(%%rdi)\n\t"
+      "addq %%rax, %%r14\n\t"
+      "adcq %%rdx, %%r15\n\t"
+      "movq 16(%%rsi), %%rax\n\t"
+      "imulq 40(%%rdi), %%rax\n\t"
+      "addq %%rax, %%r15\n\t"
+
+      "movq (%%rsi), %%rax\n\t"
+      "mulq 48(%%rdi)\n\t"
+      "addq %%rax, %%r14\n\t"
+      "adcq %%rdx, %%r15\n\t"
+      "movq 8(%%rsi), %%rax\n\t"
+      "imulq 48(%%rdi), %%rax\n\t"
+      "addq %%rax, %%r15\n\t"
+
+      "movq (%%rsi), %%rax\n\t"
+      "imulq 56(%%rdi), %%rax\n\t"
+      "addq %%rax, %%r15\n\t"
+
+      "movq %%r8, (%%rdi)\n\t"
+      "movq %%r9, 8(%%rdi)\n\t"
+      "movq %%r10, 16(%%rdi)\n\t"
+      "movq %%r11, 24(%%rdi)\n\t"
+      "movq %%r12, 32(%%rdi)\n\t"
+      "movq %%r13, 40(%%rdi)\n\t"
+      "movq %%r14, 48(%%rdi)\n\t"
+      "movq %%r15, 56(%%rdi)\n\t"
+      :
+      : "D"(x), "S"(y)
+      : "rax", "rdx", "r8", "r9", "r10", "r11", "r12", "r13", "r14", "r15", "memory", "cc");
 }
 
 #endif  // __BMI2__ && __ADX__
@@ -468,6 +1282,65 @@ inline void muladd_x86_64_256(uint64_t* x, uint64_t const* y, uint64_t const* z)
       : "rax", "rbx", "rdx", "r8", "r9", "r10", "r11", "r12", "r13", "r14", "r15", "memory", "cc");
 }
 
+template <std::size_t NumWords>
+inline void muladd_x86_64_bmi2_adx_wide(uint64_t* x, uint64_t const* y, uint64_t const* z) {
+  uint64_t p[2 * NumWords] = {};
+  for (std::size_t i = 0; i < NumWords; ++i) {
+    uint64_t carry = 0;
+    const uint64_t yi = y[i];
+    for (std::size_t j = 0; j < NumWords; ++j) {
+      uint64_t lo, hi;
+      __asm__ __volatile__("mulxq %[zj], %[lo], %[hi]"
+                           : [lo] "=&r"(lo), [hi] "=&r"(hi)
+                           : "d"(yi), [zj] "m"(z[j]));
+      uint64_t sum = p[i + j] + lo;
+      uint64_t c = sum < p[i + j];
+      sum += carry;
+      c += sum < carry;
+      p[i + j] = sum;
+      carry = hi + c;
+    }
+    p[i + NumWords] = carry;
+  }
+  if (y[NumWords - 1] >> 63) {
+    uint64_t borrow = 0;
+    for (std::size_t i = 0; i < NumWords; ++i) {
+      uint64_t cur = p[NumWords + i];
+      p[NumWords + i] = cur - z[i] - borrow;
+      borrow = cur < z[i] || (borrow && cur == z[i]);
+    }
+  }
+  if (z[NumWords - 1] >> 63) {
+    uint64_t borrow = 0;
+    for (std::size_t i = 0; i < NumWords; ++i) {
+      uint64_t cur = p[NumWords + i];
+      p[NumWords + i] = cur - y[i] - borrow;
+      borrow = cur < y[i] || (borrow && cur == y[i]);
+    }
+  }
+  uint64_t carry = 0;
+  for (std::size_t i = 0; i < 2 * NumWords; ++i) {
+    uint64_t sum = x[i] + p[i];
+    uint64_t c = sum < x[i];
+    sum += carry;
+    c += sum < carry;
+    x[i] = sum;
+    carry = c;
+  }
+}
+
+inline void muladd_x86_64_384(uint64_t* x, uint64_t const* y, uint64_t const* z) {
+  muladd_x86_64_bmi2_adx_wide<6>(x, y, z);
+}
+
+inline void muladd_x86_64_448(uint64_t* x, uint64_t const* y, uint64_t const* z) {
+  muladd_x86_64_bmi2_adx_wide<7>(x, y, z);
+}
+
+inline void muladd_x86_64_512(uint64_t* x, uint64_t const* y, uint64_t const* z) {
+  muladd_x86_64_bmi2_adx_wide<8>(x, y, z);
+}
+
 #else
 
 // Unroll each product so all 2N accumulator limbs stay in registers; no
@@ -694,6 +1567,63 @@ inline void muladd_x86_64_256(uint64_t* x, uint64_t const* y, uint64_t const* z)
 #undef VLI_X86_MADD4
 #undef VLI_X86_MADD5
 #undef VLI_X86_MADD6
+
+template <std::size_t NumWords>
+inline void muladd_x86_64_wide(uint64_t* x, uint64_t const* y, uint64_t const* z) {
+  uint64_t p[2 * NumWords] = {};
+  for (std::size_t i = 0; i < NumWords; ++i) {
+    uint64_t carry = 0;
+    const uint64_t yi = y[i];
+    for (std::size_t j = 0; j < NumWords; ++j) {
+      uint64_t lo, hi;
+      __asm__ __volatile__("mulq %[zj]" : "=a"(lo), "=d"(hi) : "a"(yi), [zj] "m"(z[j]) : "cc");
+      uint64_t sum = p[i + j] + lo;
+      uint64_t c = sum < p[i + j];
+      sum += carry;
+      c += sum < carry;
+      p[i + j] = sum;
+      carry = hi + c;
+    }
+    p[i + NumWords] = carry;
+  }
+  if (y[NumWords - 1] >> 63) {
+    uint64_t borrow = 0;
+    for (std::size_t i = 0; i < NumWords; ++i) {
+      uint64_t cur = p[NumWords + i];
+      p[NumWords + i] = cur - z[i] - borrow;
+      borrow = cur < z[i] || (borrow && cur == z[i]);
+    }
+  }
+  if (z[NumWords - 1] >> 63) {
+    uint64_t borrow = 0;
+    for (std::size_t i = 0; i < NumWords; ++i) {
+      uint64_t cur = p[NumWords + i];
+      p[NumWords + i] = cur - y[i] - borrow;
+      borrow = cur < y[i] || (borrow && cur == y[i]);
+    }
+  }
+  uint64_t carry = 0;
+  for (std::size_t i = 0; i < 2 * NumWords; ++i) {
+    uint64_t sum = x[i] + p[i];
+    uint64_t c = sum < x[i];
+    sum += carry;
+    c += sum < carry;
+    x[i] = sum;
+    carry = c;
+  }
+}
+
+inline void muladd_x86_64_384(uint64_t* x, uint64_t const* y, uint64_t const* z) {
+  muladd_x86_64_wide<6>(x, y, z);
+}
+
+inline void muladd_x86_64_448(uint64_t* x, uint64_t const* y, uint64_t const* z) {
+  muladd_x86_64_wide<7>(x, y, z);
+}
+
+inline void muladd_x86_64_512(uint64_t* x, uint64_t const* y, uint64_t const* z) {
+  muladd_x86_64_wide<8>(x, y, z);
+}
 
 #endif  // __BMI2__ && __ADX__
 

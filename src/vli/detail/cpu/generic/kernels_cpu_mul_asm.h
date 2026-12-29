@@ -77,49 +77,27 @@ inline void generic_negate_in_place(uint64_t* x, std::size_t num_words) {
 
 template <std::size_t NumWords>
 void mul(uint64_t* x, uint64_t const* y) {
-  // Treat X and Y as unsigned N-word limbs first.  The convolution below
-  // is modulo 2^(2N), where N is NumWords * 64, so it represents X * Y in
-  // a 2N-word product and introduces no temporary copies of X or Y.
-  const bool x_negative = (x[NumWords - 1] >> 63) != 0;
-  const bool y_negative = (y[NumWords - 1] >> 63) != 0;
-
-  uint64_t product[2 * NumWords] = {};
+  // Truncated N-word multiplication modulo 2^(64*NumWords).
+  // Only limbs i + j < NumWords contribute to the low N words, so neither
+  // upper-half products nor two's-complement sign corrections are needed.
+  uint64_t product[NumWords] = {};
   for (std::size_t i = 0; i < NumWords; ++i) {
-    for (std::size_t j = 0; j < NumWords; ++j) {
+    uint64_t carry = 0;
+    const std::size_t limit = NumWords - i - 1;
+    for (std::size_t j = 0; j < limit; ++j) {
       uint64_t low;
       uint64_t high;
       generic_mul128(x[i], y[j], low, high);
 
-      std::size_t position = i + j;
-      uint64_t sum = product[position] + low;
-      uint64_t carry = sum < product[position];
-      product[position] = sum;
-
-      uint64_t sum_high = product[position + 1] + high;
-      uint64_t carry_high = sum_high < product[position + 1];
-      sum = sum_high + carry;
-      carry = carry_high || sum < sum_high;
-      product[position + 1] = sum;
-
-      for (std::size_t k = position + 2; carry != 0 && k < 2 * NumWords; ++k) {
-        sum = product[k] + 1;
-        carry = sum == 0;
-        product[k] = sum;
-      }
+      const std::size_t pos = i + j;
+      uint64_t sum = product[pos] + low;
+      uint64_t c = sum < product[pos];
+      sum += carry;
+      c += sum < carry;
+      product[pos] = sum;
+      carry = high + c;
     }
-  }
-
-  // If X or Y is negative, its two's-complement sign extension must be
-  // subtracted from the unsigned high product.  The corrections are:
-  //   P -= Y << N  when X is negative
-  //   P -= X << N  when Y is negative
-  // They are applied to the high N limbs only, which avoids magnitude copies.
-  if (x_negative) {
-    helper_inline_sub<NumWords>::inline_sub(product + NumWords, y);
-  }
-
-  if (y_negative) {
-    helper_inline_sub<NumWords>::inline_sub(product + NumWords, x);
+    product[NumWords - 1] += x[i] * y[limit] + carry;
   }
 
   for (std::size_t i = 0; i < NumWords; ++i) x[i] = product[i];
@@ -140,6 +118,21 @@ template <>
 inline void mul<4>(uint64_t* x, uint64_t const* y) {
   mul_x86_64_256(x, y);
 }
+
+template <>
+inline void mul<6>(uint64_t* x, uint64_t const* y) {
+  mul_x86_64_384(x, y);
+}
+
+template <>
+inline void mul<7>(uint64_t* x, uint64_t const* y) {
+  mul_x86_64_448(x, y);
+}
+
+template <>
+inline void mul<8>(uint64_t* x, uint64_t const* y) {
+  mul_x86_64_512(x, y);
+}
 #endif
 
 #if defined(__aarch64__) || defined(_M_ARM64)
@@ -156,6 +149,21 @@ inline void mul<3>(uint64_t* x, uint64_t const* y) {
 template <>
 inline void mul<4>(uint64_t* x, uint64_t const* y) {
   mul_arm64_256(x, y);
+}
+
+template <>
+inline void mul<6>(uint64_t* x, uint64_t const* y) {
+  mul_arm64_384(x, y);
+}
+
+template <>
+inline void mul<7>(uint64_t* x, uint64_t const* y) {
+  mul_arm64_448(x, y);
+}
+
+template <>
+inline void mul<8>(uint64_t* x, uint64_t const* y) {
+  mul_arm64_512(x, y);
 }
 #endif
 

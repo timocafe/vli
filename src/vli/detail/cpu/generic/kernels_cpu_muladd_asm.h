@@ -49,28 +49,21 @@ void muladd(uint64_t* x, uint64_t const* y, uint64_t const* z) {
 
   uint64_t product[2 * NumWords] = {};
   for (std::size_t i = 0; i < NumWords; ++i) {
+    uint64_t carry = 0;
     for (std::size_t j = 0; j < NumWords; ++j) {
       uint64_t low;
       uint64_t high;
       generic_mul128(y[i], z[j], low, high);
 
-      std::size_t position = i + j;
+      const std::size_t position = i + j;
       uint64_t sum = product[position] + low;
-      uint64_t carry = sum < product[position];
+      uint64_t c = sum < product[position];
+      sum += carry;
+      c += sum < carry;
       product[position] = sum;
-
-      uint64_t sum_high = product[position + 1] + high;
-      uint64_t carry_high = sum_high < product[position + 1];
-      sum = sum_high + carry;
-      carry = carry_high || sum < sum_high;
-      product[position + 1] = sum;
-
-      for (std::size_t k = position + 2; carry != 0 && k < 2 * NumWords; ++k) {
-        sum = product[k] + 1;
-        carry = sum == 0;
-        product[k] = sum;
-      }
+      carry = high + c;
     }
+    product[i + NumWords] = carry;
   }
 
   // Correct the unsigned convolution for each negative sign extension:
@@ -104,6 +97,21 @@ template <>
 inline void muladd<4>(uint64_t* x, uint64_t const* y, uint64_t const* z) {
   muladd_x86_64_256(x, y, z);
 }
+
+template <>
+inline void muladd<6>(uint64_t* x, uint64_t const* y, uint64_t const* z) {
+  muladd_x86_64_384(x, y, z);
+}
+
+template <>
+inline void muladd<7>(uint64_t* x, uint64_t const* y, uint64_t const* z) {
+  muladd_x86_64_448(x, y, z);
+}
+
+template <>
+inline void muladd<8>(uint64_t* x, uint64_t const* y, uint64_t const* z) {
+  muladd_x86_64_512(x, y, z);
+}
 #endif
 
 #if defined(__aarch64__) || defined(_M_ARM64)
@@ -120,6 +128,21 @@ inline void muladd<3>(uint64_t* x, uint64_t const* y, uint64_t const* z) {
 template <>
 inline void muladd<4>(uint64_t* x, uint64_t const* y, uint64_t const* z) {
   muladd_arm64_256(x, y, z);
+}
+
+template <>
+inline void muladd<6>(uint64_t* x, uint64_t const* y, uint64_t const* z) {
+  muladd_arm64_384(x, y, z);
+}
+
+template <>
+inline void muladd<7>(uint64_t* x, uint64_t const* y, uint64_t const* z) {
+  muladd_arm64_448(x, y, z);
+}
+
+template <>
+inline void muladd<8>(uint64_t* x, uint64_t const* y, uint64_t const* z) {
+  muladd_arm64_512(x, y, z);
 }
 #endif
 

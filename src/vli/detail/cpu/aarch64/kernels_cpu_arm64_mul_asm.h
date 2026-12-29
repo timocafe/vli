@@ -126,6 +126,186 @@ inline void mul_arm64_256(uint64_t* x, uint64_t const* y) {
       : "cc", "memory");
 }
 
+#define VLI_ACC_INIT(a, b, w0, w1, w2) \
+  "mul x16, " a ", " b                 \
+  "\n\t"                               \
+  "umulh x17, " a ", " b               \
+  "\n\t"                               \
+  "adds " w0 ", " w0                   \
+  ", x16\n\t"                          \
+  "adcs " w1 ", " w1                   \
+  ", x17\n\t"                          \
+  "adc " w2 ", xzr, xzr\n\t"
+
+#define VLI_ACC_STEP(a, b, w0, w1, w2) \
+  "mul x16, " a ", " b                 \
+  "\n\t"                               \
+  "umulh x17, " a ", " b               \
+  "\n\t"                               \
+  "adds " w0 ", " w0                   \
+  ", x16\n\t"                          \
+  "adcs " w1 ", " w1                   \
+  ", x17\n\t"                          \
+  "adc " w2 ", " w2 ", xzr\n\t"
+
+#define VLI_ACC2(a, b, w0, w1) \
+  "mul x16, " a ", " b         \
+  "\n\t"                       \
+  "umulh x17, " a ", " b       \
+  "\n\t"                       \
+  "adds " w0 ", " w0           \
+  ", x16\n\t"                  \
+  "adc " w1 ", " w1 ", x17\n\t"
+
+inline void mul_arm64_384(uint64_t* x, uint64_t const* y) {
+  __asm__ __volatile__(
+      "ldp x4, x5, [%0]\n\t"
+      "ldp x6, x7, [%0, #16]\n\t"
+      "ldp x19, x20, [%0, #32]\n\t"
+      "ldp x21, x22, [%1]\n\t"
+      "ldp x23, x24, [%1, #16]\n\t"
+      "ldp x25, x26, [%1, #32]\n\t"
+      // col 0
+      "mul x8, x4, x21\n\t"
+      "umulh x9, x4, x21\n\t"
+      "mov x10, xzr\n\t"
+      // col 1
+      VLI_ACC_INIT("x4", "x22", "x9", "x10", "x11") VLI_ACC_STEP("x5", "x21", "x9", "x10", "x11")
+      // col 2
+      VLI_ACC_INIT("x4", "x23", "x10", "x11", "x12") VLI_ACC_STEP("x5", "x22", "x10", "x11", "x12")
+          VLI_ACC_STEP("x6", "x21", "x10", "x11", "x12")
+      // col 3
+      VLI_ACC_INIT("x4", "x24", "x11", "x12", "x13") VLI_ACC_STEP("x5", "x23", "x11", "x12", "x13")
+          VLI_ACC_STEP("x6", "x22", "x11", "x12", "x13")
+              VLI_ACC_STEP("x7", "x21", "x11", "x12", "x13")
+      // col 4 (no carry out of x13)
+      VLI_ACC2("x4", "x25", "x12", "x13") VLI_ACC2("x5", "x24", "x12", "x13")
+          VLI_ACC2("x6", "x23", "x12", "x13") VLI_ACC2("x7", "x22", "x12", "x13")
+              VLI_ACC2("x19", "x21", "x12", "x13")
+      // col 5 (top limb only)
+      "madd x13, x4, x26, x13\n\t"
+      "madd x13, x5, x25, x13\n\t"
+      "madd x13, x6, x24, x13\n\t"
+      "madd x13, x7, x23, x13\n\t"
+      "madd x13, x19, x22, x13\n\t"
+      "madd x13, x20, x21, x13\n\t"
+      "stp x8, x9, [%0]\n\t"
+      "stp x10, x11, [%0, #16]\n\t"
+      "stp x12, x13, [%0, #32]\n\t"
+      :
+      : "r"(x), "r"(y)
+      : "memory", "cc", "x4", "x5", "x6", "x7", "x8", "x9", "x10", "x11", "x12", "x13", "x16",
+        "x17", "x19", "x20", "x21", "x22", "x23", "x24", "x25", "x26");
+}
+
+inline void mul_arm64_448(uint64_t* x, uint64_t const* y) {
+  __asm__ __volatile__(
+      "ldp x4, x5, [%0]\n\t"
+      "ldp x6, x7, [%0, #16]\n\t"
+      "ldp x19, x20, [%0, #32]\n\t"
+      "ldr x21, [%0, #48]\n\t"
+      "ldp x22, x23, [%1]\n\t"
+      "ldp x24, x25, [%1, #16]\n\t"
+      "ldp x26, x27, [%1, #32]\n\t"
+      "ldr x28, [%1, #48]\n\t"
+      // col 0
+      "mul x8, x4, x22\n\t"
+      "umulh x9, x4, x22\n\t"
+      "mov x10, xzr\n\t"
+      // col 1
+      VLI_ACC_INIT("x4", "x23", "x9", "x10", "x11") VLI_ACC_STEP("x5", "x22", "x9", "x10", "x11")
+      // col 2
+      VLI_ACC_INIT("x4", "x24", "x10", "x11", "x12") VLI_ACC_STEP("x5", "x23", "x10", "x11", "x12")
+          VLI_ACC_STEP("x6", "x22", "x10", "x11", "x12")
+      // col 3
+      VLI_ACC_INIT("x4", "x25", "x11", "x12", "x13") VLI_ACC_STEP("x5", "x24", "x11", "x12", "x13")
+          VLI_ACC_STEP("x6", "x23", "x11", "x12", "x13")
+              VLI_ACC_STEP("x7", "x22", "x11", "x12", "x13")
+      // col 4
+      VLI_ACC_INIT("x4", "x26", "x12", "x13", "x14") VLI_ACC_STEP("x5", "x25", "x12", "x13", "x14")
+          VLI_ACC_STEP("x6", "x24", "x12", "x13", "x14") VLI_ACC_STEP(
+              "x7", "x23", "x12", "x13", "x14") VLI_ACC_STEP("x19", "x22", "x12", "x13", "x14")
+      // col 5 (no carry out of x14)
+      VLI_ACC2("x4", "x27", "x13", "x14") VLI_ACC2("x5", "x26", "x13", "x14")
+          VLI_ACC2("x6", "x25", "x13", "x14") VLI_ACC2("x7", "x24", "x13", "x14")
+              VLI_ACC2("x19", "x23", "x13", "x14") VLI_ACC2("x20", "x22", "x13", "x14")
+      // col 6 (top limb only)
+      "madd x14, x4, x28, x14\n\t"
+      "madd x14, x5, x27, x14\n\t"
+      "madd x14, x6, x26, x14\n\t"
+      "madd x14, x7, x25, x14\n\t"
+      "madd x14, x19, x24, x14\n\t"
+      "madd x14, x20, x23, x14\n\t"
+      "madd x14, x21, x22, x14\n\t"
+      "stp x8, x9, [%0]\n\t"
+      "stp x10, x11, [%0, #16]\n\t"
+      "stp x12, x13, [%0, #32]\n\t"
+      "str x14, [%0, #48]\n\t"
+      :
+      : "r"(x), "r"(y)
+      : "memory", "cc", "x4", "x5", "x6", "x7", "x8", "x9", "x10", "x11", "x12", "x13", "x14",
+        "x16", "x17", "x19", "x20", "x21", "x22", "x23", "x24", "x25", "x26", "x27", "x28");
+}
+
+inline void mul_arm64_512(uint64_t* x, uint64_t const* y) {
+  __asm__ __volatile__(
+      // Keep y0..y7 in x19..x26, result r0..r7 in x8..x15, load x pairs as needed
+      "ldp x19, x20, [%1]\n\t"   "ldp x21, x22, [%1, #16]\n\t"
+      "ldp x23, x24, [%1, #32]\n\t" "ldp x25, x26, [%1, #48]\n\t"
+      "ldp x4, x5, [%0]\n\t"     "ldp x6, x7, [%0, #16]\n\t"
+      // col 0
+      "mul x8, x4, x19\n\t"      "umulh x9, x4, x19\n\t"
+      "mov x10, xzr\n\t"
+      // col 1
+      VLI_ACC_INIT("x4", "x20", "x9", "x10", "x11")
+      VLI_ACC_STEP("x5", "x19", "x9", "x10", "x11")
+      // col 2
+      VLI_ACC_INIT("x4", "x21", "x10", "x11", "x12")
+      VLI_ACC_STEP("x5", "x20", "x10", "x11", "x12")
+      VLI_ACC_STEP("x6", "x19", "x10", "x11", "x12")
+      // col 3
+      VLI_ACC_INIT("x4", "x22", "x11", "x12", "x13")
+      VLI_ACC_STEP("x5", "x21", "x11", "x12", "x13")
+      VLI_ACC_STEP("x6", "x20", "x11", "x12", "x13")
+      VLI_ACC_STEP("x7", "x19", "x11", "x12", "x13")
+      // Load x4..x7 into x27, x28, x2, x3? Keep x27=x4, x28=x5 for col 4..5
+      "ldp x27, x28, [%0, #32]\n\t"
+      // col 4
+      VLI_ACC_INIT("x4", "x23", "x12", "x13", "x14")
+      VLI_ACC_STEP("x5", "x22", "x12", "x13", "x14")
+      VLI_ACC_STEP("x6", "x21", "x12", "x13", "x14")
+      VLI_ACC_STEP("x7", "x20", "x12", "x13", "x14")
+      VLI_ACC_STEP("x27", "x19", "x12", "x13", "x14")
+      // col 5
+      VLI_ACC_INIT("x4", "x24", "x13", "x14", "x15")
+      VLI_ACC_STEP("x5", "x23", "x13", "x14", "x15")
+      VLI_ACC_STEP("x6", "x22", "x13", "x14", "x15")
+      VLI_ACC_STEP("x7", "x21", "x13", "x14", "x15")
+      VLI_ACC_STEP("x27", "x20", "x13", "x14", "x15")
+      VLI_ACC_STEP("x28", "x19", "x13", "x14", "x15")
+      // col 6 (x4..x7, x27, x28, plus x6_new -> load x[6..7] after col 6/7)
+      VLI_ACC2("x4", "x25", "x14", "x15")
+      VLI_ACC2("x5", "x24", "x14", "x15")
+      VLI_ACC2("x6", "x23", "x14", "x15")
+      VLI_ACC2("x7", "x22", "x14", "x15")
+      VLI_ACC2("x27", "x21", "x14", "x15")
+      VLI_ACC2("x28", "x20", "x14", "x15")
+      // col 7 (top limb only)
+      "madd x15, x4, x26, x15\n\t"  "madd x15, x5, x25, x15\n\t"
+      "madd x15, x6, x24, x15\n\t"  "madd x15, x7, x23, x15\n\t"
+      "madd x15, x27, x22, x15\n\t" "madd x15, x28, x21, x15\n\t"
+      "ldp x4, x5, [%0, #48]\n\t"
+      // remaining x[6]*y[0] in col 6 + x[6]*y[1], x[7]*y[0] in col 7
+      VLI_ACC2("x4", "x19", "x14", "x15")
+      "madd x15, x4, x20, x15\n\t"  "madd x15, x5, x19, x15\n\t"
+      "stp x8, x9, [%0]\n\t"     "stp x10, x11, [%0, #16]\n\t"
+      "stp x12, x13, [%0, #32]\n\t" "stp x14, x15, [%0, #48]\n\t"
+      :
+      : "r"(x), "r"(y)
+      : "memory", "cc", "x4", "x5", "x6", "x7", "x8", "x9", "x10", "x11", "x12", "x13", "x14",
+        "x15", "x16", "x17", "x19", "x20", "x21", "x22", "x23", "x24", "x25", "x26", "x27", "x28");
+}
+
 inline void muladd_arm64_128(uint64_t* x, uint64_t const* y, uint64_t const* z) {
   uint64_t y0, y1, z0, z1, r0, r1, r2, r3, lo, hi;
   __asm__ __volatile__(
@@ -328,6 +508,397 @@ inline void muladd_arm64_256(uint64_t* x, uint64_t const* y, uint64_t const* z) 
 
 #undef VLI_ACC_INIT
 #undef VLI_ACC_STEP
+#undef VLI_ACC2
+
+// Row-0 step: r_cur += a * b; r_next = umulh(a, b) + carry_out (r_next <= 2^64 - 1)
+#define VLI_ARM64_ROW0_STEP(a, b, r_cur, r_next) \
+  "mul x16, " a ", " b                           \
+  "\n\t"                                         \
+  "umulh " r_next ", " a ", " b                  \
+  "\n\t"                                         \
+  "adds " r_cur ", " r_cur                       \
+  ", x16\n\t"                                    \
+  "adc " r_next ", " r_next ", xzr\n\t"
+
+// Row-step macro for large ARM64 muladd:
+// Computes r[k] += a * b + carry; carry_out = hi + carries (never overflows 64 bits).
+#define VLI_ARM64_ROW_STEP(a, b, r, carry) \
+  "mul x16, " a ", " b                     \
+  "\n\t"                                   \
+  "umulh x17, " a ", " b                   \
+  "\n\t"                                   \
+  "adds " r ", " r                         \
+  ", x16\n\t"                              \
+  "adcs x17, x17, xzr\n\t"                 \
+  "adds " r ", " r ", " carry              \
+  "\n\t"                                   \
+  "adc " carry ", x17, xzr\n\t"
+
+inline void muladd_arm64_384(uint64_t* x, uint64_t const* y, uint64_t const* z) {
+  __asm__ __volatile__(
+      // Result r0..r11 in x8..x15, x19..x22; z0..z5 in x23..x28
+      "ldp x23, x24, [%2]\n\t" "ldp x25, x26, [%2, #16]\n\t" "ldp x27, x28, [%2, #32]\n\t"
+      // Row 0: y0 * z[0..5] -> x8..x14
+      "ldr x4, [%1]\n\t"
+      "mul x8, x4, x23\n\t" "umulh x9, x4, x23\n\t"
+      VLI_ARM64_ROW0_STEP("x4", "x24", "x9", "x10")
+      VLI_ARM64_ROW0_STEP("x4", "x25", "x10", "x11")
+      VLI_ARM64_ROW0_STEP("x4", "x26", "x11", "x12")
+      VLI_ARM64_ROW0_STEP("x4", "x27", "x12", "x13")
+      VLI_ARM64_ROW0_STEP("x4", "x28", "x13", "x14")
+      // Row 1: y1 * z[0..5] -> x9..x15
+      "ldr x4, [%1, #8]\n\t" "mov x5, xzr\n\t"
+      VLI_ARM64_ROW_STEP("x4", "x23", "x9", "x5")
+      VLI_ARM64_ROW_STEP("x4", "x24", "x10", "x5")
+      VLI_ARM64_ROW_STEP("x4", "x25", "x11", "x5")
+      VLI_ARM64_ROW_STEP("x4", "x26", "x12", "x5")
+      VLI_ARM64_ROW_STEP("x4", "x27", "x13", "x5")
+      VLI_ARM64_ROW_STEP("x4", "x28", "x14", "x5")
+      "mov x15, x5\n\t"
+      // Row 2: y2 * z[0..5] -> x10..x19
+      "ldr x4, [%1, #16]\n\t" "mov x5, xzr\n\t"
+      VLI_ARM64_ROW_STEP("x4", "x23", "x10", "x5")
+      VLI_ARM64_ROW_STEP("x4", "x24", "x11", "x5")
+      VLI_ARM64_ROW_STEP("x4", "x25", "x12", "x5")
+      VLI_ARM64_ROW_STEP("x4", "x26", "x13", "x5")
+      VLI_ARM64_ROW_STEP("x4", "x27", "x14", "x5")
+      VLI_ARM64_ROW_STEP("x4", "x28", "x15", "x5")
+      "mov x19, x5\n\t"
+      // Row 3: y3 * z[0..5] -> x11..x20
+      "ldr x4, [%1, #24]\n\t" "mov x5, xzr\n\t"
+      VLI_ARM64_ROW_STEP("x4", "x23", "x11", "x5")
+      VLI_ARM64_ROW_STEP("x4", "x24", "x12", "x5")
+      VLI_ARM64_ROW_STEP("x4", "x25", "x13", "x5")
+      VLI_ARM64_ROW_STEP("x4", "x26", "x14", "x5")
+      VLI_ARM64_ROW_STEP("x4", "x27", "x15", "x5")
+      VLI_ARM64_ROW_STEP("x4", "x28", "x19", "x5")
+      "mov x20, x5\n\t"
+      // Row 4: y4 * z[0..5] -> x12..x21
+      "ldr x4, [%1, #32]\n\t" "mov x5, xzr\n\t"
+      VLI_ARM64_ROW_STEP("x4", "x23", "x12", "x5")
+      VLI_ARM64_ROW_STEP("x4", "x24", "x13", "x5")
+      VLI_ARM64_ROW_STEP("x4", "x25", "x14", "x5")
+      VLI_ARM64_ROW_STEP("x4", "x26", "x15", "x5")
+      VLI_ARM64_ROW_STEP("x4", "x27", "x19", "x5")
+      VLI_ARM64_ROW_STEP("x4", "x28", "x20", "x5")
+      "mov x21, x5\n\t"
+      // Row 5: y5 * z[0..5] -> x13..x22
+      "ldr x4, [%1, #40]\n\t" "mov x5, xzr\n\t"
+      VLI_ARM64_ROW_STEP("x4", "x23", "x13", "x5")
+      VLI_ARM64_ROW_STEP("x4", "x24", "x14", "x5")
+      VLI_ARM64_ROW_STEP("x4", "x25", "x15", "x5")
+      VLI_ARM64_ROW_STEP("x4", "x26", "x19", "x5")
+      VLI_ARM64_ROW_STEP("x4", "x27", "x20", "x5")
+      VLI_ARM64_ROW_STEP("x4", "x28", "x21", "x5")
+      "mov x22, x5\n\t"
+      // Branchless sign correction on high 6 limbs (x14, x15, x19, x20, x21, x22)
+      "asr x5, x4, #63\n\t"
+      "and x16, x23, x5\n\t" "subs x14, x14, x16\n\t"
+      "and x16, x24, x5\n\t" "sbcs x15, x15, x16\n\t"
+      "and x16, x25, x5\n\t" "sbcs x19, x19, x16\n\t"
+      "and x16, x26, x5\n\t" "sbcs x20, x20, x16\n\t"
+      "and x16, x27, x5\n\t" "sbcs x21, x21, x16\n\t"
+      "and x16, x28, x5\n\t" "sbc x22, x22, x16\n\t"
+      "asr x5, x28, #63\n\t"
+      "ldp x6, x7, [%1]\n\t"
+      "and x16, x6, x5\n\t" "subs x14, x14, x16\n\t"
+      "and x16, x7, x5\n\t" "sbcs x15, x15, x16\n\t"
+      "ldp x6, x7, [%1, #16]\n\t"
+      "and x16, x6, x5\n\t" "sbcs x19, x19, x16\n\t"
+      "and x16, x7, x5\n\t" "sbcs x20, x20, x16\n\t"
+      "ldp x6, x7, [%1, #32]\n\t"
+      "and x16, x6, x5\n\t" "sbcs x21, x21, x16\n\t"
+      "and x16, x7, x5\n\t" "sbc x22, x22, x16\n\t"
+      // Accumulate into x[0..11] and store
+      "ldp x6, x7, [%0]\n\t"       "adds x8, x8, x6\n\t"   "adcs x9, x9, x7\n\t"
+      "ldp x6, x7, [%0, #16]\n\t"  "adcs x10, x10, x6\n\t" "adcs x11, x11, x7\n\t"
+      "ldp x6, x7, [%0, #32]\n\t"  "adcs x12, x12, x6\n\t" "adcs x13, x13, x7\n\t"
+      "ldp x6, x7, [%0, #48]\n\t"  "adcs x14, x14, x6\n\t" "adcs x15, x15, x7\n\t"
+      "ldp x6, x7, [%0, #64]\n\t"  "adcs x19, x19, x6\n\t" "adcs x20, x20, x7\n\t"
+      "ldp x6, x7, [%0, #80]\n\t"  "adcs x21, x21, x6\n\t" "adc x22, x22, x7\n\t"
+      "stp x8, x9, [%0]\n\t"       "stp x10, x11, [%0, #16]\n\t"
+      "stp x12, x13, [%0, #32]\n\t" "stp x14, x15, [%0, #48]\n\t"
+      "stp x19, x20, [%0, #64]\n\t" "stp x21, x22, [%0, #80]\n\t"
+      : : "r"(x), "r"(y), "r"(z)
+      : "memory", "cc", "x4", "x5", "x6", "x7", "x8", "x9", "x10", "x11", "x12", "x13", "x14",
+        "x15", "x16", "x17", "x19", "x20", "x21", "x22", "x23", "x24", "x25", "x26", "x27", "x28");
+}
+
+inline void muladd_arm64_448(uint64_t* x, uint64_t const* y, uint64_t const* z) {
+  __asm__ __volatile__(
+      // Result r0..r13 in x8..x15, x19..x24
+      "ldr x4, [%1]\n\t"
+      "ldp x5, x6, [%2]\n\t"
+      "mul x8, x4, x5\n\t" "umulh x9, x4, x5\n\t"
+      VLI_ARM64_ROW0_STEP("x4", "x6", "x9", "x10")
+      "ldp x5, x6, [%2, #16]\n\t"
+      VLI_ARM64_ROW0_STEP("x4", "x5", "x10", "x11")
+      VLI_ARM64_ROW0_STEP("x4", "x6", "x11", "x12")
+      "ldp x5, x6, [%2, #32]\n\t"
+      VLI_ARM64_ROW0_STEP("x4", "x5", "x12", "x13")
+      VLI_ARM64_ROW0_STEP("x4", "x6", "x13", "x14")
+      "ldr x5, [%2, #48]\n\t"
+      VLI_ARM64_ROW0_STEP("x4", "x5", "x14", "x15")
+
+      // Row 1: y1 -> x9..x19
+      "ldr x4, [%1, #8]\n\t" "mov x7, xzr\n\t"
+      "ldp x5, x6, [%2]\n\t"
+      VLI_ARM64_ROW_STEP("x4", "x5", "x9", "x7")   VLI_ARM64_ROW_STEP("x4", "x6", "x10", "x7")
+      "ldp x5, x6, [%2, #16]\n\t"
+      VLI_ARM64_ROW_STEP("x4", "x5", "x11", "x7")  VLI_ARM64_ROW_STEP("x4", "x6", "x12", "x7")
+      "ldp x5, x6, [%2, #32]\n\t"
+      VLI_ARM64_ROW_STEP("x4", "x5", "x13", "x7")  VLI_ARM64_ROW_STEP("x4", "x6", "x14", "x7")
+      "ldr x5, [%2, #48]\n\t"
+      VLI_ARM64_ROW_STEP("x4", "x5", "x15", "x7")  "mov x19, x7\n\t"
+
+      // Row 2: y2 -> x10..x20
+      "ldr x4, [%1, #16]\n\t" "mov x7, xzr\n\t"
+      "ldp x5, x6, [%2]\n\t"
+      VLI_ARM64_ROW_STEP("x4", "x5", "x10", "x7")  VLI_ARM64_ROW_STEP("x4", "x6", "x11", "x7")
+      "ldp x5, x6, [%2, #16]\n\t"
+      VLI_ARM64_ROW_STEP("x4", "x5", "x12", "x7")  VLI_ARM64_ROW_STEP("x4", "x6", "x13", "x7")
+      "ldp x5, x6, [%2, #32]\n\t"
+      VLI_ARM64_ROW_STEP("x4", "x5", "x14", "x7")  VLI_ARM64_ROW_STEP("x4", "x6", "x15", "x7")
+      "ldr x5, [%2, #48]\n\t"
+      VLI_ARM64_ROW_STEP("x4", "x5", "x19", "x7")  "mov x20, x7\n\t"
+
+      // Row 3: y3 -> x11..x21
+      "ldr x4, [%1, #24]\n\t" "mov x7, xzr\n\t"
+      "ldp x5, x6, [%2]\n\t"
+      VLI_ARM64_ROW_STEP("x4", "x5", "x11", "x7")  VLI_ARM64_ROW_STEP("x4", "x6", "x12", "x7")
+      "ldp x5, x6, [%2, #16]\n\t"
+      VLI_ARM64_ROW_STEP("x4", "x5", "x13", "x7")  VLI_ARM64_ROW_STEP("x4", "x6", "x14", "x7")
+      "ldp x5, x6, [%2, #32]\n\t"
+      VLI_ARM64_ROW_STEP("x4", "x5", "x15", "x7")  VLI_ARM64_ROW_STEP("x4", "x6", "x19", "x7")
+      "ldr x5, [%2, #48]\n\t"
+      VLI_ARM64_ROW_STEP("x4", "x5", "x20", "x7")  "mov x21, x7\n\t"
+
+      // Row 4: y4 -> x12..x22
+      "ldr x4, [%1, #32]\n\t" "mov x7, xzr\n\t"
+      "ldp x5, x6, [%2]\n\t"
+      VLI_ARM64_ROW_STEP("x4", "x5", "x12", "x7")  VLI_ARM64_ROW_STEP("x4", "x6", "x13", "x7")
+      "ldp x5, x6, [%2, #16]\n\t"
+      VLI_ARM64_ROW_STEP("x4", "x5", "x14", "x7")  VLI_ARM64_ROW_STEP("x4", "x6", "x15", "x7")
+      "ldp x5, x6, [%2, #32]\n\t"
+      VLI_ARM64_ROW_STEP("x4", "x5", "x19", "x7")  VLI_ARM64_ROW_STEP("x4", "x6", "x20", "x7")
+      "ldr x5, [%2, #48]\n\t"
+      VLI_ARM64_ROW_STEP("x4", "x5", "x21", "x7")  "mov x22, x7\n\t"
+
+      // Row 5: y5 -> x13..x23
+      "ldr x4, [%1, #40]\n\t" "mov x7, xzr\n\t"
+      "ldp x5, x6, [%2]\n\t"
+      VLI_ARM64_ROW_STEP("x4", "x5", "x13", "x7")  VLI_ARM64_ROW_STEP("x4", "x6", "x14", "x7")
+      "ldp x5, x6, [%2, #16]\n\t"
+      VLI_ARM64_ROW_STEP("x4", "x5", "x15", "x7")  VLI_ARM64_ROW_STEP("x4", "x6", "x19", "x7")
+      "ldp x5, x6, [%2, #32]\n\t"
+      VLI_ARM64_ROW_STEP("x4", "x5", "x20", "x7")  VLI_ARM64_ROW_STEP("x4", "x6", "x21", "x7")
+      "ldr x5, [%2, #48]\n\t"
+      VLI_ARM64_ROW_STEP("x4", "x5", "x22", "x7")  "mov x23, x7\n\t"
+
+      // Row 6: y6 -> x14..x24
+      "ldr x4, [%1, #48]\n\t" "mov x7, xzr\n\t"
+      "ldp x5, x6, [%2]\n\t"
+      VLI_ARM64_ROW_STEP("x4", "x5", "x14", "x7")  VLI_ARM64_ROW_STEP("x4", "x6", "x15", "x7")
+      "ldp x5, x6, [%2, #16]\n\t"
+      VLI_ARM64_ROW_STEP("x4", "x5", "x19", "x7")  VLI_ARM64_ROW_STEP("x4", "x6", "x20", "x7")
+      "ldp x5, x6, [%2, #32]\n\t"
+      VLI_ARM64_ROW_STEP("x4", "x5", "x21", "x7")  VLI_ARM64_ROW_STEP("x4", "x6", "x22", "x7")
+      "ldr x5, [%2, #48]\n\t"
+      VLI_ARM64_ROW_STEP("x4", "x5", "x23", "x7")  "mov x24, x7\n\t"
+
+      // Sign correction: y6 in x4, z6 in x5
+      "asr x7, x4, #63\n\t"
+      "and x16, x5, x7\n\t"
+      "ldp x25, x26, [%2]\n\t"
+      "and x17, x25, x7\n\t" "subs x15, x15, x17\n\t"
+      "and x17, x26, x7\n\t" "sbcs x19, x19, x17\n\t"
+      "ldp x25, x26, [%2, #16]\n\t"
+      "and x17, x25, x7\n\t" "sbcs x20, x20, x17\n\t"
+      "and x17, x26, x7\n\t" "sbcs x21, x21, x17\n\t"
+      "ldp x25, x26, [%2, #32]\n\t"
+      "and x17, x25, x7\n\t" "sbcs x22, x22, x17\n\t"
+      "and x17, x26, x7\n\t" "sbcs x23, x23, x17\n\t"
+      "sbc x24, x24, x16\n\t"
+
+      "asr x7, x5, #63\n\t"
+      "ldp x25, x26, [%1]\n\t"
+      "and x17, x25, x7\n\t" "subs x15, x15, x17\n\t"
+      "and x17, x26, x7\n\t" "sbcs x19, x19, x17\n\t"
+      "ldp x25, x26, [%1, #16]\n\t"
+      "and x17, x25, x7\n\t" "sbcs x20, x20, x17\n\t"
+      "and x17, x26, x7\n\t" "sbcs x21, x21, x17\n\t"
+      "ldp x25, x26, [%1, #32]\n\t"
+      "and x17, x25, x7\n\t" "sbcs x22, x22, x17\n\t"
+      "and x17, x26, x7\n\t" "sbcs x23, x23, x17\n\t"
+      "and x17, x4, x7\n\t"  "sbc x24, x24, x17\n\t"
+
+      // Add into x[0..13] and store
+      "ldp x5, x6, [%0]\n\t"       "adds x8, x8, x5\n\t"   "adcs x9, x9, x6\n\t"
+      "ldp x5, x6, [%0, #16]\n\t"  "adcs x10, x10, x5\n\t" "adcs x11, x11, x6\n\t"
+      "ldp x5, x6, [%0, #32]\n\t"  "adcs x12, x12, x5\n\t" "adcs x13, x13, x6\n\t"
+      "ldp x5, x6, [%0, #48]\n\t"  "adcs x14, x14, x5\n\t" "adcs x15, x15, x6\n\t"
+      "ldp x5, x6, [%0, #64]\n\t"  "adcs x19, x19, x5\n\t" "adcs x20, x20, x6\n\t"
+      "ldp x5, x6, [%0, #80]\n\t"  "adcs x21, x21, x5\n\t" "adcs x22, x22, x6\n\t"
+      "ldp x5, x6, [%0, #96]\n\t"  "adcs x23, x23, x5\n\t" "adc x24, x24, x6\n\t"
+      "stp x8, x9, [%0]\n\t"       "stp x10, x11, [%0, #16]\n\t"
+      "stp x12, x13, [%0, #32]\n\t" "stp x14, x15, [%0, #48]\n\t"
+      "stp x19, x20, [%0, #64]\n\t" "stp x21, x22, [%0, #80]\n\t"
+      "stp x23, x24, [%0, #96]\n\t"
+      : : "r"(x), "r"(y), "r"(z)
+      : "memory", "cc", "x4", "x5", "x6", "x7", "x8", "x9", "x10", "x11", "x12", "x13", "x14",
+        "x15", "x16", "x17", "x19", "x20", "x21", "x22", "x23", "x24", "x25", "x26");
+}
+
+inline void muladd_arm64_512(uint64_t* x, uint64_t const* y, uint64_t const* z) {
+  __asm__ __volatile__(
+      // Result r0..r15 in x8..x15, x19..x26
+      "ldr x4, [%1]\n\t"
+      "ldp x5, x6, [%2]\n\t"
+      "mul x8, x4, x5\n\t" "umulh x9, x4, x5\n\t"
+      VLI_ARM64_ROW0_STEP("x4", "x6", "x9", "x10")
+      "ldp x5, x6, [%2, #16]\n\t"
+      VLI_ARM64_ROW0_STEP("x4", "x5", "x10", "x11")
+      VLI_ARM64_ROW0_STEP("x4", "x6", "x11", "x12")
+      "ldp x5, x6, [%2, #32]\n\t"
+      VLI_ARM64_ROW0_STEP("x4", "x5", "x12", "x13")
+      VLI_ARM64_ROW0_STEP("x4", "x6", "x13", "x14")
+      "ldp x5, x6, [%2, #48]\n\t"
+      VLI_ARM64_ROW0_STEP("x4", "x5", "x14", "x15")
+      VLI_ARM64_ROW0_STEP("x4", "x6", "x15", "x19")
+
+      // Row 1: y1 -> x9..x20
+      "ldr x4, [%1, #8]\n\t" "mov x7, xzr\n\t"
+      "ldp x5, x6, [%2]\n\t"
+      VLI_ARM64_ROW_STEP("x4", "x5", "x9", "x7")   VLI_ARM64_ROW_STEP("x4", "x6", "x10", "x7")
+      "ldp x5, x6, [%2, #16]\n\t"
+      VLI_ARM64_ROW_STEP("x4", "x5", "x11", "x7")  VLI_ARM64_ROW_STEP("x4", "x6", "x12", "x7")
+      "ldp x5, x6, [%2, #32]\n\t"
+      VLI_ARM64_ROW_STEP("x4", "x5", "x13", "x7")  VLI_ARM64_ROW_STEP("x4", "x6", "x14", "x7")
+      "ldp x5, x6, [%2, #48]\n\t"
+      VLI_ARM64_ROW_STEP("x4", "x5", "x15", "x7")  VLI_ARM64_ROW_STEP("x4", "x6", "x19", "x7")
+      "mov x20, x7\n\t"
+
+      // Row 2: y2 -> x10..x21
+      "ldr x4, [%1, #16]\n\t" "mov x7, xzr\n\t"
+      "ldp x5, x6, [%2]\n\t"
+      VLI_ARM64_ROW_STEP("x4", "x5", "x10", "x7")  VLI_ARM64_ROW_STEP("x4", "x6", "x11", "x7")
+      "ldp x5, x6, [%2, #16]\n\t"
+      VLI_ARM64_ROW_STEP("x4", "x5", "x12", "x7")  VLI_ARM64_ROW_STEP("x4", "x6", "x13", "x7")
+      "ldp x5, x6, [%2, #32]\n\t"
+      VLI_ARM64_ROW_STEP("x4", "x5", "x14", "x7")  VLI_ARM64_ROW_STEP("x4", "x6", "x15", "x7")
+      "ldp x5, x6, [%2, #48]\n\t"
+      VLI_ARM64_ROW_STEP("x4", "x5", "x19", "x7")  VLI_ARM64_ROW_STEP("x4", "x6", "x20", "x7")
+      "mov x21, x7\n\t"
+
+      // Row 3: y3 -> x11..x22
+      "ldr x4, [%1, #24]\n\t" "mov x7, xzr\n\t"
+      "ldp x5, x6, [%2]\n\t"
+      VLI_ARM64_ROW_STEP("x4", "x5", "x11", "x7")  VLI_ARM64_ROW_STEP("x4", "x6", "x12", "x7")
+      "ldp x5, x6, [%2, #16]\n\t"
+      VLI_ARM64_ROW_STEP("x4", "x5", "x13", "x7")  VLI_ARM64_ROW_STEP("x4", "x6", "x14", "x7")
+      "ldp x5, x6, [%2, #32]\n\t"
+      VLI_ARM64_ROW_STEP("x4", "x5", "x15", "x7")  VLI_ARM64_ROW_STEP("x4", "x6", "x19", "x7")
+      "ldp x5, x6, [%2, #48]\n\t"
+      VLI_ARM64_ROW_STEP("x4", "x5", "x20", "x7")  VLI_ARM64_ROW_STEP("x4", "x6", "x21", "x7")
+      "mov x22, x7\n\t"
+
+      // Row 4: y4 -> x12..x23
+      "ldr x4, [%1, #32]\n\t" "mov x7, xzr\n\t"
+      "ldp x5, x6, [%2]\n\t"
+      VLI_ARM64_ROW_STEP("x4", "x5", "x12", "x7")  VLI_ARM64_ROW_STEP("x4", "x6", "x13", "x7")
+      "ldp x5, x6, [%2, #16]\n\t"
+      VLI_ARM64_ROW_STEP("x4", "x5", "x14", "x7")  VLI_ARM64_ROW_STEP("x4", "x6", "x15", "x7")
+      "ldp x5, x6, [%2, #32]\n\t"
+      VLI_ARM64_ROW_STEP("x4", "x5", "x19", "x7")  VLI_ARM64_ROW_STEP("x4", "x6", "x20", "x7")
+      "ldp x5, x6, [%2, #48]\n\t"
+      VLI_ARM64_ROW_STEP("x4", "x5", "x21", "x7")  VLI_ARM64_ROW_STEP("x4", "x6", "x22", "x7")
+      "mov x23, x7\n\t"
+
+      // Row 5: y5 -> x13..x24
+      "ldr x4, [%1, #40]\n\t" "mov x7, xzr\n\t"
+      "ldp x5, x6, [%2]\n\t"
+      VLI_ARM64_ROW_STEP("x4", "x5", "x13", "x7")  VLI_ARM64_ROW_STEP("x4", "x6", "x14", "x7")
+      "ldp x5, x6, [%2, #16]\n\t"
+      VLI_ARM64_ROW_STEP("x4", "x5", "x15", "x7")  VLI_ARM64_ROW_STEP("x4", "x6", "x19", "x7")
+      "ldp x5, x6, [%2, #32]\n\t"
+      VLI_ARM64_ROW_STEP("x4", "x5", "x20", "x7")  VLI_ARM64_ROW_STEP("x4", "x6", "x21", "x7")
+      "ldp x5, x6, [%2, #48]\n\t"
+      VLI_ARM64_ROW_STEP("x4", "x5", "x22", "x7")  VLI_ARM64_ROW_STEP("x4", "x6", "x23", "x7")
+      "mov x24, x7\n\t"
+
+      // Row 6: y6 -> x14..x25
+      "ldr x4, [%1, #48]\n\t" "mov x7, xzr\n\t"
+      "ldp x5, x6, [%2]\n\t"
+      VLI_ARM64_ROW_STEP("x4", "x5", "x14", "x7")  VLI_ARM64_ROW_STEP("x4", "x6", "x15", "x7")
+      "ldp x5, x6, [%2, #16]\n\t"
+      VLI_ARM64_ROW_STEP("x4", "x5", "x19", "x7")  VLI_ARM64_ROW_STEP("x4", "x6", "x20", "x7")
+      "ldp x5, x6, [%2, #32]\n\t"
+      VLI_ARM64_ROW_STEP("x4", "x5", "x21", "x7")  VLI_ARM64_ROW_STEP("x4", "x6", "x22", "x7")
+      "ldp x5, x6, [%2, #48]\n\t"
+      VLI_ARM64_ROW_STEP("x4", "x5", "x23", "x7")  VLI_ARM64_ROW_STEP("x4", "x6", "x24", "x7")
+      "mov x25, x7\n\t"
+
+      // Row 7: y7 -> x15..x26
+      "ldr x4, [%1, #56]\n\t" "mov x7, xzr\n\t"
+      "ldp x5, x6, [%2]\n\t"
+      VLI_ARM64_ROW_STEP("x4", "x5", "x15", "x7")  VLI_ARM64_ROW_STEP("x4", "x6", "x19", "x7")
+      "ldp x5, x6, [%2, #16]\n\t"
+      VLI_ARM64_ROW_STEP("x4", "x5", "x20", "x7")  VLI_ARM64_ROW_STEP("x4", "x6", "x21", "x7")
+      "ldp x5, x6, [%2, #32]\n\t"
+      VLI_ARM64_ROW_STEP("x4", "x5", "x22", "x7")  VLI_ARM64_ROW_STEP("x4", "x6", "x23", "x7")
+      "ldp x5, x6, [%2, #48]\n\t"
+      VLI_ARM64_ROW_STEP("x4", "x5", "x24", "x7")  VLI_ARM64_ROW_STEP("x4", "x6", "x25", "x7")
+      "mov x26, x7\n\t"
+
+      // Sign correction: y7 in x4, z6..z7 in x5..x6
+      "asr x7, x4, #63\n\t"
+      "and x16, x5, x7\n\t" "and x27, x6, x7\n\t"
+      "ldp x28, x5, [%2]\n\t"
+      "and x17, x28, x7\n\t" "subs x19, x19, x17\n\t"
+      "and x17, x5, x7\n\t"  "sbcs x20, x20, x17\n\t"
+      "ldp x28, x5, [%2, #16]\n\t"
+      "and x17, x28, x7\n\t" "sbcs x21, x21, x17\n\t"
+      "and x17, x5, x7\n\t"  "sbcs x22, x22, x17\n\t"
+      "ldp x28, x5, [%2, #32]\n\t"
+      "and x17, x28, x7\n\t" "sbcs x23, x23, x17\n\t"
+      "and x17, x5, x7\n\t"  "sbcs x24, x24, x17\n\t"
+      "sbcs x25, x25, x16\n\t"
+      "sbc x26, x26, x27\n\t"
+
+      "asr x7, x6, #63\n\t"
+      "ldp x28, x5, [%1]\n\t"
+      "and x17, x28, x7\n\t" "subs x19, x19, x17\n\t"
+      "and x17, x5, x7\n\t"  "sbcs x20, x20, x17\n\t"
+      "ldp x28, x5, [%1, #16]\n\t"
+      "and x17, x28, x7\n\t" "sbcs x21, x21, x17\n\t"
+      "and x17, x5, x7\n\t"  "sbcs x22, x22, x17\n\t"
+      "ldp x28, x5, [%1, #32]\n\t"
+      "and x17, x28, x7\n\t" "sbcs x23, x23, x17\n\t"
+      "and x17, x5, x7\n\t"  "sbcs x24, x24, x17\n\t"
+      "ldr x28, [%1, #48]\n\t"
+      "and x17, x28, x7\n\t" "sbcs x25, x25, x17\n\t"
+      "and x17, x4, x7\n\t"  "sbc x26, x26, x17\n\t"
+
+      // Add into x[0..15] and store
+      "ldp x5, x6, [%0]\n\t"        "adds x8, x8, x5\n\t"   "adcs x9, x9, x6\n\t"
+      "ldp x5, x6, [%0, #16]\n\t"   "adcs x10, x10, x5\n\t" "adcs x11, x11, x6\n\t"
+      "ldp x5, x6, [%0, #32]\n\t"   "adcs x12, x12, x5\n\t" "adcs x13, x13, x6\n\t"
+      "ldp x5, x6, [%0, #48]\n\t"   "adcs x14, x14, x5\n\t" "adcs x15, x15, x6\n\t"
+      "ldp x5, x6, [%0, #64]\n\t"   "adcs x19, x19, x5\n\t" "adcs x20, x20, x6\n\t"
+      "ldp x5, x6, [%0, #80]\n\t"   "adcs x21, x21, x5\n\t" "adcs x22, x22, x6\n\t"
+      "ldp x5, x6, [%0, #96]\n\t"   "adcs x23, x23, x5\n\t" "adcs x24, x24, x6\n\t"
+      "ldp x5, x6, [%0, #112]\n\t"  "adcs x25, x25, x5\n\t" "adc x26, x26, x6\n\t"
+      "stp x8, x9, [%0]\n\t"        "stp x10, x11, [%0, #16]\n\t"
+      "stp x12, x13, [%0, #32]\n\t" "stp x14, x15, [%0, #48]\n\t"
+      "stp x19, x20, [%0, #64]\n\t" "stp x21, x22, [%0, #80]\n\t"
+      "stp x23, x24, [%0, #96]\n\t" "stp x25, x26, [%0, #112]\n\t"
+      : : "r"(x), "r"(y), "r"(z)
+      : "memory", "cc", "x4", "x5", "x6", "x7", "x8", "x9", "x10", "x11", "x12", "x13", "x14",
+        "x15", "x16", "x17", "x19", "x20", "x21", "x22", "x23", "x24", "x25", "x26", "x27", "x28");
+}
+
+#undef VLI_ARM64_ROW0_STEP
+#undef VLI_ARM64_ROW_STEP
 
 #endif
 
