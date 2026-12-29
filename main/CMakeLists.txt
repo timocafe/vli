@@ -12,3 +12,6 @@ endif(VLI_COMPILE_GPU)
 
 add_executable(main_ex main.cpp)
 target_link_libraries(main_ex ${LIBRAIRIES})
+
+add_executable(crypto_sandbox crypto_sandbox.cpp)
+target_link_libraries(crypto_sandbox ${LIBRAIRIES})

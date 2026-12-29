@@ -470,7 +470,7 @@ struct variable<POLYNOMIAL_CLASS, 3> {
 
 // TODO move someplace else
 
-template <std::size_t NumBits>
+template <std::size_t NumBits, bool IsSigned>
 class integer;
 
 template <std::size_t NumBits, int Order, class Var0, class Var1, class Var2, class Var3>

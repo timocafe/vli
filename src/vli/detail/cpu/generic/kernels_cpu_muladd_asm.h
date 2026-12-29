@@ -70,14 +70,14 @@ void muladd(uint64_t* x, uint64_t const* y, uint64_t const* z) {
   // P -= Z << N for negative Y, and P -= Y << N for negative Z.
   // The corrections stay in the high N limbs, preserving the low result.
   if (y_negative) {
-    helper_inline_sub<NumWords>::inline_sub(product + NumWords, z);
+    inline_sub<NumWords>(product + NumWords, z);
   }
 
   if (z_negative) {
-    helper_inline_sub<NumWords>::inline_sub(product + NumWords, y);
+    inline_sub<NumWords>(product + NumWords, y);
   }
 
-  helper_inline_add<2 * NumWords>::inline_add(x, product);
+  inline_add<2 * NumWords>(x, product);
 }
 
 // Fixed-width assembly kernels keep the complete 2N-bit product in registers
@@ -143,6 +143,66 @@ inline void muladd<7>(uint64_t* x, uint64_t const* y, uint64_t const* z) {
 template <>
 inline void muladd<8>(uint64_t* x, uint64_t const* y, uint64_t const* z) {
   muladd_arm64_512(x, y, z);
+}
+#endif
+
+template <std::size_t NumWords>
+void umuladd(uint64_t* x, uint64_t const* y, uint64_t const* z) {
+  uint64_t product[2 * NumWords] = {};
+  for (std::size_t i = 0; i < NumWords; ++i) {
+    uint64_t carry = 0;
+    for (std::size_t j = 0; j < NumWords; ++j) {
+      uint64_t low;
+      uint64_t high;
+      generic_mul128(y[i], z[j], low, high);
+
+      std::size_t position = i + j;
+      uint64_t sum = product[position] + low;
+      uint64_t carry_low = sum < product[position];
+      sum += carry;
+      carry_low += sum < carry;
+      product[position] = sum;
+
+      uint64_t sum_high = high + carry_low;
+      carry = sum_high;
+    }
+    product[i + NumWords] += carry;
+  }
+
+  inline_add<2 * NumWords>(x, product);
+}
+
+#if defined(__x86_64__) || defined(_M_X64)
+template <>
+inline void umuladd<2>(uint64_t* x, uint64_t const* y, uint64_t const* z) {
+  umuladd_x86_64_128(x, y, z);
+}
+
+template <>
+inline void umuladd<3>(uint64_t* x, uint64_t const* y, uint64_t const* z) {
+  umuladd_x86_64_192(x, y, z);
+}
+
+template <>
+inline void umuladd<4>(uint64_t* x, uint64_t const* y, uint64_t const* z) {
+  umuladd_x86_64_256(x, y, z);
+}
+#endif
+
+#if defined(__aarch64__) || defined(_M_ARM64)
+template <>
+inline void umuladd<2>(uint64_t* x, uint64_t const* y, uint64_t const* z) {
+  umuladd_arm64_128(x, y, z);
+}
+
+template <>
+inline void umuladd<3>(uint64_t* x, uint64_t const* y, uint64_t const* z) {
+  umuladd_arm64_192(x, y, z);
+}
+
+template <>
+inline void umuladd<4>(uint64_t* x, uint64_t const* y, uint64_t const* z) {
+  umuladd_arm64_256(x, y, z);
 }
 #endif
 

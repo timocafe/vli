@@ -31,71 +31,106 @@
 #define VLI_NUMBER_CPU_FUNCTION_HOOKS_HPP
 
 #include <limits>
+#include <type_traits>
 
 #include "vli/detail/kernels_cpu.h"
 
 namespace vli {
 /* \cond I do not need this part in the doc*/
-// forwart declaration
-template <std::size_t NumBits>
+// forward declaration
+template <std::size_t NumBits, bool IsSigned>
 class integer;
 
 //????_assign functions
-template <std::size_t NumBits>
-void plus_assign(integer<NumBits>& integer_a, integer<NumBits> const& integer_b) {
-  vli::detail::helper_inline_add<integer<NumBits>::numwords>::inline_add(&integer_a[0],
-                                                                         &integer_b[0]);
+template <std::size_t NumBits, bool IsSigned>
+void plus_assign(integer<NumBits, IsSigned>& integer_a,
+                 integer<NumBits, IsSigned> const& integer_b) {
+  vli::detail::inline_add<integer<NumBits, IsSigned>::numwords>(&integer_a[0], &integer_b[0]);
 }
 
-template <std::size_t NumBits>
-void plus_assign(integer<NumBits>& integer_a, int64_t const b) {
-  vli::detail::helper_inline_add<integer<NumBits>::numwords>::inline_add(&integer_a[0], b);
+template <std::size_t NumBits, bool IsSigned,
+          typename Scalar = std::conditional_t<IsSigned, int64_t, uint64_t>>
+void plus_assign(integer<NumBits, IsSigned>& integer_a, Scalar const b) {
+  if constexpr (IsSigned)
+    vli::detail::inline_add<integer<NumBits, IsSigned>::numwords>(&integer_a[0],
+                                                                  static_cast<uint64_t>(b));
+  else
+    vli::detail::inline_uadd<integer<NumBits, IsSigned>::numwords>(&integer_a[0],
+                                                                   static_cast<uint64_t>(b));
 }
 
-template <std::size_t NumBits>
+template <std::size_t NumBits, bool IsSigned>
 void plus_extend_assign(
-    integer<NumBits + std::numeric_limits<typename integer<NumBits>::value_type>::digits>&
-        integer_a,
-    integer<NumBits> const& integer_b, integer<NumBits> const& integer_c) {
-  vli::detail::helper_inline_add<integer<NumBits>::numwords>::inline_add_extend(
-      &integer_a[0], &integer_b[0], &integer_c[0]);
+    integer<NumBits + std::numeric_limits<typename integer<NumBits, IsSigned>::value_type>::digits,
+            IsSigned>& integer_a,
+    integer<NumBits, IsSigned> const& integer_b, integer<NumBits, IsSigned> const& integer_c) {
+  if constexpr (IsSigned)
+    vli::detail::inline_add_extend<integer<NumBits, IsSigned>::numwords>(
+        &integer_a[0], &integer_b[0], &integer_c[0]);
+  else
+    vli::detail::inline_uadd_extend<integer<NumBits, IsSigned>::numwords>(
+        &integer_a[0], &integer_b[0], &integer_c[0]);
 }
 
-template <std::size_t NumBits>
-void minus_assign(integer<NumBits>& integer_a, integer<NumBits> const& integer_b) {
-  vli::detail::helper_inline_sub<integer<NumBits>::numwords>::inline_sub(&integer_a[0],
-                                                                         &integer_b[0]);
+template <std::size_t NumBits, bool IsSigned>
+void minus_assign(integer<NumBits, IsSigned>& integer_a,
+                  integer<NumBits, IsSigned> const& integer_b) {
+  vli::detail::inline_sub<integer<NumBits, IsSigned>::numwords>(&integer_a[0], &integer_b[0]);
 }
 
-template <std::size_t NumBits>
-void minus_assign(integer<NumBits>& integer_a, int64_t const b) {
-  vli::detail::helper_inline_sub<integer<NumBits>::numwords>::inline_sub(&integer_a[0], b);
+template <std::size_t NumBits, bool IsSigned,
+          typename Scalar = std::conditional_t<IsSigned, int64_t, uint64_t>>
+void minus_assign(integer<NumBits, IsSigned>& integer_a, Scalar const b) {
+  if constexpr (IsSigned)
+    vli::detail::inline_sub<integer<NumBits, IsSigned>::numwords>(&integer_a[0],
+                                                                  static_cast<uint64_t>(b));
+  else
+    vli::detail::inline_usub<integer<NumBits, IsSigned>::numwords>(&integer_a[0],
+                                                                   static_cast<uint64_t>(b));
 }
 
-template <std::size_t NumBits>
-void multiplies_assign(integer<NumBits>& integer_a, integer<NumBits> const& integer_b) {
+template <std::size_t NumBits, bool IsSigned>
+void multiplies_assign(integer<NumBits, IsSigned>& integer_a,
+                       integer<NumBits, IsSigned> const& integer_b) {
   using detail::mul;
-  mul<integer<NumBits>::numwords>(&integer_a[0], &integer_b[0]);
+  mul<integer<NumBits, IsSigned>::numwords>(&integer_a[0], &integer_b[0]);
 }
 
-template <std::size_t NumBits>
-void multiplies_assign(integer<NumBits>& integer_a, uint64_t const b) {
-  using detail::mul;
-  mul<integer<NumBits>::numwords>(&integer_a[0], b);
+template <std::size_t NumBits, bool IsSigned>
+void multiplies_assign(integer<NumBits, IsSigned>& integer_a, uint64_t const b) {
+  if constexpr (IsSigned) {
+    using detail::mul;
+    mul<integer<NumBits, IsSigned>::numwords>(&integer_a[0], b);
+  } else {
+    using detail::umul;
+    umul<integer<NumBits, IsSigned>::numwords>(&integer_a[0], b);
+  }
 }
 
-template <std::size_t NumBits>
-void multiplies(integer<2 * NumBits>& integer_res, integer<NumBits> const& integer_a,
-                integer<NumBits> const& integer_b) {
-  using detail::mul;
-  mul<integer<NumBits>::numwords>(&integer_res[0], &integer_a[0], &integer_b[0]);
+template <std::size_t NumBits, bool IsSigned>
+void multiplies(integer<2 * NumBits, IsSigned>& integer_res,
+                integer<NumBits, IsSigned> const& integer_a,
+                integer<NumBits, IsSigned> const& integer_b) {
+  if constexpr (IsSigned) {
+    using detail::mul;
+    mul<integer<NumBits, IsSigned>::numwords>(&integer_res[0], &integer_a[0], &integer_b[0]);
+  } else {
+    using detail::umul;
+    umul<integer<NumBits, IsSigned>::numwords>(&integer_res[0], &integer_a[0], &integer_b[0]);
+  }
 }
 
-template <std::size_t NumBits>
-void multiply_add_assign(integer<2 * NumBits>& integer_res, integer<NumBits> const& integer_a,
-                         integer<NumBits> const& integer_b) {
-  using detail::muladd;
-  muladd<integer<NumBits>::numwords>(&integer_res[0], &integer_a[0], &integer_b[0]);
+template <std::size_t NumBits, bool IsSigned>
+void multiply_add_assign(integer<2 * NumBits, IsSigned>& integer_res,
+                         integer<NumBits, IsSigned> const& integer_a,
+                         integer<NumBits, IsSigned> const& integer_b) {
+  if constexpr (IsSigned) {
+    using detail::muladd;
+    muladd<integer<NumBits, IsSigned>::numwords>(&integer_res[0], &integer_a[0], &integer_b[0]);
+  } else {
+    using detail::umuladd;
+    umuladd<integer<NumBits, IsSigned>::numwords>(&integer_res[0], &integer_a[0], &integer_b[0]);
+  }
 }
 /* \endcond I do not need this part in the doc*/
 }  // namespace vli

@@ -70,9 +70,13 @@
 namespace vli {
 namespace test {
 
-typedef integer<VLI_SIZE> integer_type;
-typedef integer<2 * VLI_SIZE> integer_type_double;
-typedef integer<2 * VLI_SIZE>::value_type type;
+#ifndef VLI_IS_SIGNED
+#define VLI_IS_SIGNED true
+#endif
+
+typedef integer<VLI_SIZE, VLI_IS_SIGNED> integer_type;
+typedef integer<2 * VLI_SIZE, VLI_IS_SIGNED> integer_type_double;
+typedef integer<2 * VLI_SIZE, VLI_IS_SIGNED>::value_type type;
 
 enum variant_enum {
   max_positive = 0  // fill with the max positive number
@@ -218,17 +222,17 @@ std::uniform_int_distribution<int> fuzz_initializer::int_plus_rnd =
 template <typename T>
 struct extended {};
 
-template <std::size_t NumBits>
-struct extended<integer<NumBits>> {
-  typedef integer<NumBits + 64> type;
+template <std::size_t NumBits, bool IsSigned>
+struct extended<integer<NumBits, IsSigned>> {
+  typedef integer<NumBits + 64, IsSigned> type;
 };
 
 template <typename T>
 struct double_sized_integer {};
 
-template <std::size_t NumBits>
-struct double_sized_integer<integer<NumBits>> {
-  typedef integer<2 * NumBits> type;
+template <std::size_t NumBits, bool IsSigned>
+struct double_sized_integer<integer<NumBits, IsSigned>> {
+  typedef integer<2 * NumBits, IsSigned> type;
 };
 
 }  // end namespace test

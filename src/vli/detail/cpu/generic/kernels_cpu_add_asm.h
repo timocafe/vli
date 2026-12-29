@@ -52,43 +52,66 @@ inline void generic_add_word(uint64_t& result, uint64_t lhs, uint64_t rhs, uint6
 }
 
 template <std::size_t NumWords>
-struct helper_inline_add {
-  static void inline_add(uint64_t* x, uint64_t const* y) {
-    uint64_t carry = 0;
-    for (std::size_t i = 0; i < NumWords; ++i) {
-      uint64_t carry_out;
-      generic_add_word(x[i], x[i], y[i], carry, carry_out);
-      carry = carry_out;
-    }
-  }
-
-  static void inline_add(uint64_t* x, uint64_t const scalar) {
-    uint64_t carry;
-    generic_add_word(x[0], x[0], scalar, 0, carry);
-
-    const int64_t sign = static_cast<int64_t>(scalar) >> 63;
-    const uint64_t sign_word = static_cast<uint64_t>(sign);
-    for (std::size_t i = 1; i < NumWords; ++i) {
-      uint64_t carry_out;
-      generic_add_word(x[i], x[i], sign_word, carry, carry_out);
-      carry = carry_out;
-    }
-  }
-
-  static void inline_add_extend(uint64_t* x, uint64_t const* y, uint64_t const* w) {
-    uint64_t carry = 0;
-    for (std::size_t i = 0; i < NumWords; ++i) {
-      uint64_t carry_out;
-      generic_add_word(x[i], y[i], w[i], carry, carry_out);
-      carry = carry_out;
-    }
-
-    const uint64_t sign_y = static_cast<uint64_t>(static_cast<int64_t>(y[NumWords - 1]) >> 63);
-    const uint64_t sign_w = static_cast<uint64_t>(static_cast<int64_t>(w[NumWords - 1]) >> 63);
+inline void inline_add(uint64_t* x, uint64_t const* y) {
+  uint64_t carry = 0;
+  for (std::size_t i = 0; i < NumWords; ++i) {
     uint64_t carry_out;
-    generic_add_word(x[NumWords], sign_y, sign_w, carry, carry_out);
+    generic_add_word(x[i], x[i], y[i], carry, carry_out);
+    carry = carry_out;
   }
-};
+}
+
+template <std::size_t NumWords>
+inline void inline_add(uint64_t* x, uint64_t const scalar) {
+  uint64_t carry;
+  generic_add_word(x[0], x[0], scalar, 0, carry);
+
+  const int64_t sign = static_cast<int64_t>(scalar) >> 63;
+  const uint64_t sign_word = static_cast<uint64_t>(sign);
+  for (std::size_t i = 1; i < NumWords; ++i) {
+    uint64_t carry_out;
+    generic_add_word(x[i], x[i], sign_word, carry, carry_out);
+    carry = carry_out;
+  }
+}
+
+template <std::size_t NumWords>
+inline void inline_uadd(uint64_t* x, uint64_t const scalar) {
+  uint64_t carry;
+  generic_add_word(x[0], x[0], scalar, 0, carry);
+
+  for (std::size_t i = 1; i < NumWords && carry != 0; ++i) {
+    uint64_t carry_out;
+    generic_add_word(x[i], x[i], uint64_t(0), carry, carry_out);
+    carry = carry_out;
+  }
+}
+
+template <std::size_t NumWords>
+inline void inline_add_extend(uint64_t* x, uint64_t const* y, uint64_t const* w) {
+  uint64_t carry = 0;
+  for (std::size_t i = 0; i < NumWords; ++i) {
+    uint64_t carry_out;
+    generic_add_word(x[i], y[i], w[i], carry, carry_out);
+    carry = carry_out;
+  }
+
+  const uint64_t sign_y = static_cast<uint64_t>(static_cast<int64_t>(y[NumWords - 1]) >> 63);
+  const uint64_t sign_w = static_cast<uint64_t>(static_cast<int64_t>(w[NumWords - 1]) >> 63);
+  uint64_t carry_out;
+  generic_add_word(x[NumWords], sign_y, sign_w, carry, carry_out);
+}
+
+template <std::size_t NumWords>
+inline void inline_uadd_extend(uint64_t* x, uint64_t const* y, uint64_t const* w) {
+  uint64_t carry = 0;
+  for (std::size_t i = 0; i < NumWords; ++i) {
+    uint64_t carry_out;
+    generic_add_word(x[i], y[i], w[i], carry, carry_out);
+    carry = carry_out;
+  }
+  x[NumWords] = carry;
+}
 }  // end namespace detail
 }  // end namespace vli
 

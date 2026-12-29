@@ -51,7 +51,7 @@ namespace vli {
 
 /* \cond I do not need this part in the doc*/
 
-template <std::size_t NumBits>
+template <std::size_t NumBits, bool IsSigned>
 class integer;
 
 /* \endcond I do not need this part in the doc*/

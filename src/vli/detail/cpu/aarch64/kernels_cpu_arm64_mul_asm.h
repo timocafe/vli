@@ -506,6 +506,150 @@ inline void muladd_arm64_256(uint64_t* x, uint64_t const* y, uint64_t const* z) 
         "x8", "x9", "x10", "x11", "x12", "x13", "x14", "x15", "x16", "x17");
 }
 
+inline void umuladd_arm64_128(uint64_t* x, uint64_t const* y, uint64_t const* z) {
+  uint64_t y0, y1, z0, z1, r0, r1, r2, r3, lo, hi;
+  __asm__ __volatile__(
+      "ldp %[y0], %[y1], [%[py]]\n\t"
+      "ldp %[z0], %[z1], [%[pz]]\n\t"
+      "ldp %[r0], %[r1], [%[px]]\n\t"
+      "ldp %[r2], %[r3], [%[px], #16]\n\t"
+      "mul %[lo], %[y0], %[z0]\n\t"
+      "umulh %[hi], %[y0], %[z0]\n\t"
+      "adds %[r0], %[r0], %[lo]\n\t"
+      "adcs %[r1], %[r1], %[hi]\n\t"
+      "adcs %[r2], %[r2], xzr\n\t"
+      "adc %[r3], %[r3], xzr\n\t"
+      "mul %[lo], %[y0], %[z1]\n\t"
+      "umulh %[hi], %[y0], %[z1]\n\t"
+      "adds %[r1], %[r1], %[lo]\n\t"
+      "adcs %[r2], %[r2], %[hi]\n\t"
+      "adc %[r3], %[r3], xzr\n\t"
+      "mul %[lo], %[y1], %[z0]\n\t"
+      "umulh %[hi], %[y1], %[z0]\n\t"
+      "adds %[r1], %[r1], %[lo]\n\t"
+      "adcs %[r2], %[r2], %[hi]\n\t"
+      "adc %[r3], %[r3], xzr\n\t"
+      "mul %[lo], %[y1], %[z1]\n\t"
+      "umulh %[hi], %[y1], %[z1]\n\t"
+      "adds %[r2], %[r2], %[lo]\n\t"
+      "adc %[r3], %[r3], %[hi]\n\t"
+      "stp %[r0], %[r1], [%[px]]\n\t"
+      "stp %[r2], %[r3], [%[px], #16]\n\t"
+      : [y0] "=&r"(y0), [y1] "=&r"(y1), [z0] "=&r"(z0), [z1] "=&r"(z1), [r0] "=&r"(r0),
+        [r1] "=&r"(r1), [r2] "=&r"(r2), [r3] "=&r"(r3), [lo] "=&r"(lo), [hi] "=&r"(hi)
+      : [px] "r"(x), [py] "r"(y), [pz] "r"(z)
+      : "cc", "memory");
+}
+
+inline void umuladd_arm64_192(uint64_t* x, uint64_t const* y, uint64_t const* z) {
+  uint64_t y0, y1, y2, z0, z1, z2, r0, r1, r2, r3, r4, r5, lo, hi;
+  __asm__ __volatile__(
+      "ldp %[y0], %[y1], [%[py]]\n\t"
+      "ldr %[y2], [%[py], #16]\n\t"
+      "ldp %[z0], %[z1], [%[pz]]\n\t"
+      "ldr %[z2], [%[pz], #16]\n\t"
+      "ldp %[r0], %[r1], [%[px]]\n\t"
+      "ldp %[r2], %[r3], [%[px], #16]\n\t"
+      "ldp %[r4], %[r5], [%[px], #32]\n\t"
+      "mul %[lo], %[y0], %[z0]\n\t"
+      "umulh %[hi], %[y0], %[z0]\n\t"
+      "adds %[r0], %[r0], %[lo]\n\t"
+      "adcs %[r1], %[r1], %[hi]\n\t"
+      "adcs %[r2], %[r2], xzr\n\t"
+      "adcs %[r3], %[r3], xzr\n\t"
+      "adcs %[r4], %[r4], xzr\n\t"
+      "adc %[r5], %[r5], xzr\n\t"
+      "mul %[lo], %[y0], %[z1]\n\t"
+      "umulh %[hi], %[y0], %[z1]\n\t"
+      "adds %[r1], %[r1], %[lo]\n\t"
+      "adcs %[r2], %[r2], %[hi]\n\t"
+      "adcs %[r3], %[r3], xzr\n\t"
+      "adcs %[r4], %[r4], xzr\n\t"
+      "adc %[r5], %[r5], xzr\n\t"
+      "mul %[lo], %[y1], %[z0]\n\t"
+      "umulh %[hi], %[y1], %[z0]\n\t"
+      "adds %[r1], %[r1], %[lo]\n\t"
+      "adcs %[r2], %[r2], %[hi]\n\t"
+      "adcs %[r3], %[r3], xzr\n\t"
+      "adcs %[r4], %[r4], xzr\n\t"
+      "adc %[r5], %[r5], xzr\n\t"
+      "mul %[lo], %[y0], %[z2]\n\t"
+      "umulh %[hi], %[y0], %[z2]\n\t"
+      "adds %[r2], %[r2], %[lo]\n\t"
+      "adcs %[r3], %[r3], %[hi]\n\t"
+      "adcs %[r4], %[r4], xzr\n\t"
+      "adc %[r5], %[r5], xzr\n\t"
+      "mul %[lo], %[y1], %[z1]\n\t"
+      "umulh %[hi], %[y1], %[z1]\n\t"
+      "adds %[r2], %[r2], %[lo]\n\t"
+      "adcs %[r3], %[r3], %[hi]\n\t"
+      "adcs %[r4], %[r4], xzr\n\t"
+      "adc %[r5], %[r5], xzr\n\t"
+      "mul %[lo], %[y2], %[z0]\n\t"
+      "umulh %[hi], %[y2], %[z0]\n\t"
+      "adds %[r2], %[r2], %[lo]\n\t"
+      "adcs %[r3], %[r3], %[hi]\n\t"
+      "adcs %[r4], %[r4], xzr\n\t"
+      "adc %[r5], %[r5], xzr\n\t"
+      "mul %[lo], %[y1], %[z2]\n\t"
+      "umulh %[hi], %[y1], %[z2]\n\t"
+      "adds %[r3], %[r3], %[lo]\n\t"
+      "adcs %[r4], %[r4], %[hi]\n\t"
+      "adc %[r5], %[r5], xzr\n\t"
+      "mul %[lo], %[y2], %[z1]\n\t"
+      "umulh %[hi], %[y2], %[z1]\n\t"
+      "adds %[r3], %[r3], %[lo]\n\t"
+      "adcs %[r4], %[r4], %[hi]\n\t"
+      "adc %[r5], %[r5], xzr\n\t"
+      "mul %[lo], %[y2], %[z2]\n\t"
+      "umulh %[hi], %[y2], %[z2]\n\t"
+      "adds %[r4], %[r4], %[lo]\n\t"
+      "adc %[r5], %[r5], %[hi]\n\t"
+      "stp %[r0], %[r1], [%[px]]\n\t"
+      "stp %[r2], %[r3], [%[px], #16]\n\t"
+      "stp %[r4], %[r5], [%[px], #32]\n\t"
+      : [y0] "=&r"(y0), [y1] "=&r"(y1), [y2] "=&r"(y2), [z0] "=&r"(z0), [z1] "=&r"(z1),
+        [z2] "=&r"(z2), [r0] "=&r"(r0), [r1] "=&r"(r1), [r2] "=&r"(r2), [r3] "=&r"(r3),
+        [r4] "=&r"(r4), [r5] "=&r"(r5), [lo] "=&r"(lo), [hi] "=&r"(hi)
+      : [px] "r"(x), [py] "r"(y), [pz] "r"(z)
+      : "cc", "memory");
+}
+
+inline void umuladd_arm64_256(uint64_t* x, uint64_t const* y, uint64_t const* z) {
+  __asm__ __volatile__(
+      "ldp x0, x1, [%1]\n\t" "ldp x2, x3, [%1, #16]\n\t"
+      "ldp x4, x5, [%2]\n\t" "ldp x6, x7, [%2, #16]\n\t"
+      "mul x8, x0, x4\n\t" "umulh x9, x0, x4\n\t"
+      "mov x10, xzr\n\t"
+      VLI_ACC_INIT("x0", "x5", "x9", "x10", "x11")
+      VLI_ACC_STEP("x1", "x4", "x9", "x10", "x11")
+      VLI_ACC_INIT("x0", "x6", "x10", "x11", "x12")
+      VLI_ACC_STEP("x1", "x5", "x10", "x11", "x12")
+      VLI_ACC_STEP("x2", "x4", "x10", "x11", "x12")
+      VLI_ACC_INIT("x0", "x7", "x11", "x12", "x13")
+      VLI_ACC_STEP("x1", "x6", "x11", "x12", "x13")
+      VLI_ACC_STEP("x2", "x5", "x11", "x12", "x13")
+      VLI_ACC_STEP("x3", "x4", "x11", "x12", "x13")
+      VLI_ACC_INIT("x1", "x7", "x12", "x13", "x14")
+      VLI_ACC_STEP("x2", "x6", "x12", "x13", "x14")
+      VLI_ACC_STEP("x3", "x5", "x12", "x13", "x14")
+      VLI_ACC_INIT("x2", "x7", "x13", "x14", "x15")
+      VLI_ACC_STEP("x3", "x6", "x13", "x14", "x15")
+      "mul x16, x3, x7\n\t" "umulh x17, x3, x7\n\t"
+      "adds x14, x14, x16\n\t" "adc x15, x15, x17\n\t"
+      "ldp x0, x1, [%0]\n\t" "ldp x2, x3, [%0, #16]\n\t"
+      "adds x8, x8, x0\n\t" "adcs x9, x9, x1\n\t"
+      "adcs x10, x10, x2\n\t" "adcs x11, x11, x3\n\t"
+      "ldp x4, x5, [%0, #32]\n\t" "ldp x6, x7, [%0, #48]\n\t"
+      "adcs x12, x12, x4\n\t" "adcs x13, x13, x5\n\t"
+      "adcs x14, x14, x6\n\t" "adc x15, x15, x7\n\t"
+      "stp x8, x9, [%0]\n\t" "stp x10, x11, [%0, #16]\n\t"
+      "stp x12, x13, [%0, #32]\n\t" "stp x14, x15, [%0, #48]\n\t"
+      : : "r"(x), "r"(y), "r"(z)
+      : "memory", "cc", "x0", "x1", "x2", "x3", "x4", "x5", "x6", "x7",
+        "x8", "x9", "x10", "x11", "x12", "x13", "x14", "x15", "x16", "x17");
+}
+
 #undef VLI_ACC_INIT
 #undef VLI_ACC_STEP
 #undef VLI_ACC2

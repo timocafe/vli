@@ -37,22 +37,24 @@ namespace detail {
 #if defined __GNU_MP_VERSION
 template <typename GMPClass>
 struct gmp_convert_helper {
-  template <std::size_t NumBits>
-  static GMPClass apply(integer<NumBits> a) {
+  template <std::size_t NumBits, bool IsSigned>
+  static GMPClass apply(integer<NumBits, IsSigned> a) {
     // integer::value_type = uint64_t is an unsigned long long on some machines.
     // GMP doesn't work with unsigned long longs, but only with unsigned int64_t.
     // Hence we will cast to unsigned int64_t manually,
     // given that sizeof(unsigned long long) == sizeof(unsigned int64_t).
-    static_assert(sizeof(typename integer<NumBits>::value_type) == sizeof(unsigned long int),
-                  "GMP limb size mismatch");
-    bool const neg = a.is_negative();
+    static_assert(
+        sizeof(typename integer<NumBits, IsSigned>::value_type) == sizeof(unsigned long int),
+        "GMP limb size mismatch");
+    bool const neg = IsSigned && a.is_negative();
     if (neg) negate_inplace(a);
     GMPClass result(0);
     GMPClass factor(1);
 
     GMPClass const segment_factor(mpz_class(~static_cast<unsigned long int>(0)) + 1);
 
-    for (typename integer<NumBits>::size_type i = 0; i < integer<NumBits>::numwords; ++i) {
+    for (typename integer<NumBits, IsSigned>::size_type i = 0;
+         i < integer<NumBits, IsSigned>::numwords; ++i) {
       result += factor * static_cast<unsigned long int>(a[i]);
       factor *= segment_factor;
     }
@@ -63,145 +65,175 @@ struct gmp_convert_helper {
 #endif  //__GNU_MP_VERSION
 }  // end namespace detail
 
-template <std::size_t NumBits>
-integer<NumBits>::integer() {
+template <std::size_t NumBits, bool IsSigned>
+integer<NumBits, IsSigned>::integer() {
   std::fill(begin(), end(), 0);
 }
 
-template <std::size_t NumBits>
-integer<NumBits>::integer(int64_t num) {
-  // We rely on the implementation-defined >>= operator for negative long ints
-  // to fill the most significant part with 1 (only for negative values)
-  assert(-1l >> 1 == -1l);
-  data_[0] = num;
-  value_type a = num >> std::numeric_limits<int64_t>::digits;
-  std::fill(begin() + 1, end(), a);
+template <std::size_t NumBits, bool IsSigned>
+integer<NumBits, IsSigned>::integer(scalar_type num) {
+  data_[0] = static_cast<value_type>(num);
+  if constexpr (IsSigned) {
+    assert(-1l >> 1 == -1l);
+    value_type a = num >> std::numeric_limits<int64_t>::digits;
+    std::fill(begin() + 1, end(), a);
+  } else {
+    std::fill(begin() + 1, end(), value_type(0));
+  }
+}
+
+template <std::size_t NumBits, bool IsSigned>
+integer<NumBits, IsSigned>::integer(std::array<value_type, numwords> const& limbs_le) {
+  std::copy(limbs_le.begin(), limbs_le.end(), begin());
 }
 
 #if defined __GNU_MP_VERSION
-template <std::size_t NumBits>
-integer<NumBits>::operator mpz_class() const {
+template <std::size_t NumBits, bool IsSigned>
+integer<NumBits, IsSigned>::operator mpz_class() const {
   return detail::gmp_convert_helper<mpz_class>::apply(*this);
 }
 
-template <std::size_t NumBits>
-integer<NumBits>::operator mpq_class() const {
+template <std::size_t NumBits, bool IsSigned>
+integer<NumBits, IsSigned>::operator mpq_class() const {
   return detail::gmp_convert_helper<mpq_class>::apply(*this);
 }
 #endif  //__GNU_MP_VERSION
 
-template <std::size_t NumBits>
-typename integer<NumBits>::reference integer<NumBits>::operator[](size_type i) {
+template <std::size_t NumBits, bool IsSigned>
+typename integer<NumBits, IsSigned>::reference integer<NumBits, IsSigned>::operator[](size_type i) {
   assert(i < numwords);
   return *(data_ + i);
 }
 
-template <std::size_t NumBits>
-typename integer<NumBits>::const_reference integer<NumBits>::operator[](size_type i) const {
+template <std::size_t NumBits, bool IsSigned>
+typename integer<NumBits, IsSigned>::const_reference integer<NumBits, IsSigned>::operator[](
+    size_type i) const {
   assert(i < numwords);
   return *(data_ + i);
 }
 
-template <std::size_t NumBits>
-integer<NumBits> integer<NumBits>::operator-() const {
+template <std::size_t NumBits, bool IsSigned>
+integer<NumBits, IsSigned> integer<NumBits, IsSigned>::operator-() const {
   integer tmp(*this);
   tmp.negate();
   return tmp;
 }
 
-template <std::size_t NumBits>
-bool integer<NumBits>::operator==(integer const& integer_a) const {
+template <std::size_t NumBits, bool IsSigned>
+bool integer<NumBits, IsSigned>::operator==(integer const& integer_a) const {
   return std::equal(begin(), end(), integer_a.begin());
 }
 
-template <std::size_t NumBits>
-bool integer<NumBits>::operator!=(integer const& integer_a) const {
+template <std::size_t NumBits, bool IsSigned>
+bool integer<NumBits, IsSigned>::operator!=(integer const& integer_a) const {
   return !(*this == integer_a);
 }
 
-template <std::size_t NumBits>
-bool integer<NumBits>::operator<(integer const& integer_a) const {
-  integer tmp(*this);
-  return ((tmp -= integer_a).is_negative());
+template <std::size_t NumBits, bool IsSigned>
+bool integer<NumBits, IsSigned>::operator<(integer const& integer_a) const {
+  if constexpr (IsSigned) {
+    integer tmp(*this);
+    return ((tmp -= integer_a).is_negative());
+  } else {
+    for (size_type i = numwords; i > 0; --i) {
+      if (data_[i - 1] != integer_a.data_[i - 1]) return data_[i - 1] < integer_a.data_[i - 1];
+    }
+    return false;
+  }
 }
 
-template <std::size_t NumBits>
-bool integer<NumBits>::operator<=(integer const& integer_a) const {
-  integer tmp(*this);
-  return ((tmp -= integer_a).is_negative() || (*this == integer_a));
+template <std::size_t NumBits, bool IsSigned>
+bool integer<NumBits, IsSigned>::operator<=(integer const& integer_a) const {
+  if constexpr (IsSigned) {
+    integer tmp(*this);
+    return ((tmp -= integer_a).is_negative() || (*this == integer_a));
+  } else {
+    return !(integer_a < *this);
+  }
 }
 
-template <std::size_t NumBits>
-bool integer<NumBits>::operator>(integer const& integer_a) const {
+template <std::size_t NumBits, bool IsSigned>
+bool integer<NumBits, IsSigned>::operator>(integer const& integer_a) const {
   return (integer_a < *this);
 }
 
-template <std::size_t NumBits>
-bool integer<NumBits>::operator>=(integer const& integer_a) const {
+template <std::size_t NumBits, bool IsSigned>
+bool integer<NumBits, IsSigned>::operator>=(integer const& integer_a) const {
   return (integer_a <= *this);
 }
 
-template <std::size_t NumBits>
-bool integer<NumBits>::operator<(int64_t i) const {
+template <std::size_t NumBits, bool IsSigned>
+bool integer<NumBits, IsSigned>::operator<(scalar_type i) const {
   integer tmp(i);
   return (tmp > *this);
 }
 
-template <std::size_t NumBits>
-bool integer<NumBits>::operator>(int64_t i) const {
+template <std::size_t NumBits, bool IsSigned>
+bool integer<NumBits, IsSigned>::operator>(scalar_type i) const {
   integer tmp(i);
-  return ((tmp -= *this).is_negative());
+  if constexpr (IsSigned)
+    return ((tmp -= *this).is_negative());
+  else
+    return (*this > tmp);
 }
 
-template <std::size_t NumBits>
-bool integer<NumBits>::is_zero() const {
+template <std::size_t NumBits, bool IsSigned>
+bool integer<NumBits, IsSigned>::is_zero() const {
   return std::all_of(begin(), end(), [](value_type limb) { return limb == 0; });
 }
 
 // c - negative number
-template <std::size_t NumBits>
-void integer<NumBits>::negate() {
+template <std::size_t NumBits, bool IsSigned>
+void integer<NumBits, IsSigned>::negate() {
   std::transform(begin(), end(), begin(), std::bit_not<value_type>{});
   (*this) += 1;
 }
 
-template <std::size_t NumBits>
-bool integer<NumBits>::is_negative() const {
-  return static_cast<bool>(data_[numwords - 1] >> (std::numeric_limits<value_type>::digits - 1));
+template <std::size_t NumBits, bool IsSigned>
+bool integer<NumBits, IsSigned>::is_negative() const {
+  if constexpr (IsSigned)
+    return static_cast<bool>(data_[numwords - 1] >> (std::numeric_limits<value_type>::digits - 1));
+  else
+    return false;
 }
 
 // c - basic operators
-template <std::size_t NumBits>
-integer<NumBits>& integer<NumBits>::operator=(int64_t const num) {
-  assert(-1l >> 1 == -1l);
-  data_[0] = num;
-  value_type a = num >> std::numeric_limits<int64_t>::digits;
-  std::fill(begin() + 1, end(), a);
+template <std::size_t NumBits, bool IsSigned>
+integer<NumBits, IsSigned>& integer<NumBits, IsSigned>::operator=(scalar_type const num) {
+  data_[0] = static_cast<value_type>(num);
+  if constexpr (IsSigned) {
+    assert(-1l >> 1 == -1l);
+    value_type a = num >> std::numeric_limits<int64_t>::digits;
+    std::fill(begin() + 1, end(), a);
+  } else {
+    std::fill(begin() + 1, end(), value_type(0));
+  }
   return *this;
 }
 
-template <std::size_t NumBits>
-integer<NumBits>& integer<NumBits>::operator>>=(int64_t const a) {
+template <std::size_t NumBits, bool IsSigned>
+integer<NumBits, IsSigned>& integer<NumBits, IsSigned>::operator>>=(int64_t const a) {
   assert(a >= 0);
   assert(a < std::numeric_limits<value_type>::digits);
+  if (a == 0) return *this;
   for (size_type i = 0; i < numwords - 1; ++i) {
     data_[i] >>= a;
     data_[i] |= (data_[i + 1] << (std::numeric_limits<value_type>::digits - a));
   }
-  // We do an arithmentic shift, i.e. fill the left-most (most significant) part
-  // with 0 for positive and 1 for negative values
-  //
-  // We rely on the implementation-defined >>= operator for negative long ints
-  // to fill the most significant part with 1 (only for negative values)
-  assert(-1l >> 1 == -1l);
-  reinterpret_cast<int64_t&>(data_[numwords - 1]) >>= a;
+  if constexpr (IsSigned) {
+    assert(-1l >> 1 == -1l);
+    reinterpret_cast<int64_t&>(data_[numwords - 1]) >>= a;
+  } else {
+    data_[numwords - 1] >>= a;
+  }
   return *this;
 }
 
-template <std::size_t NumBits>
-integer<NumBits>& integer<NumBits>::operator<<=(int64_t const a) {
+template <std::size_t NumBits, bool IsSigned>
+integer<NumBits, IsSigned>& integer<NumBits, IsSigned>::operator<<=(int64_t const a) {
   assert(a >= 0);
   assert(a < std::numeric_limits<value_type>::digits);
+  if (a == 0) return *this;
   for (size_type i = numwords - 1; i > 0; --i) {
     data_[i] <<= a;
     data_[i] |= (data_[i - 1] >> (std::numeric_limits<value_type>::digits - a));
@@ -210,61 +242,71 @@ integer<NumBits>& integer<NumBits>::operator<<=(int64_t const a) {
   return *this;
 }
 
-template <std::size_t NumBits>
-integer<NumBits>& integer<NumBits>::operator|=(integer const& integer_a) {
+template <std::size_t NumBits, bool IsSigned>
+integer<NumBits, IsSigned>& integer<NumBits, IsSigned>::operator|=(integer const& integer_a) {
   std::transform(begin(), end(), integer_a.begin(), begin(), std::bit_or<value_type>());
   return *this;
 }
 
-template <std::size_t NumBits>
-integer<NumBits>& integer<NumBits>::operator^=(integer const& integer_a) {
+template <std::size_t NumBits, bool IsSigned>
+integer<NumBits, IsSigned>& integer<NumBits, IsSigned>::operator^=(integer const& integer_a) {
   std::transform(begin(), end(), integer_a.begin(), begin(), std::bit_xor<value_type>());
   return *this;
 }
 
-template <std::size_t NumBits>
-integer<NumBits>& integer<NumBits>::operator&=(integer const& integer_a) {
+template <std::size_t NumBits, bool IsSigned>
+integer<NumBits, IsSigned>& integer<NumBits, IsSigned>::operator&=(integer const& integer_a) {
   std::transform(begin(), end(), integer_a.begin(), begin(), std::bit_and<value_type>());
   return *this;
 }
 
 // integer_a %/= integer_b
-template <std::size_t NumBits>
-void divide_magnitudes(integer<NumBits> const& dividend, integer<NumBits> const& divisor,
-                       integer<NumBits>& quotient, integer<NumBits>& remainder) {
-  quotient = integer<NumBits>(0);
-  remainder = integer<NumBits>(0);
+template <std::size_t NumBits, bool IsSigned>
+void divide_magnitudes(integer<NumBits, IsSigned> const& dividend,
+                       integer<NumBits, IsSigned> const& divisor,
+                       integer<NumBits, IsSigned>& quotient,
+                       integer<NumBits, IsSigned>& remainder) {
+  quotient = integer<NumBits, IsSigned>(0);
+  remainder = integer<NumBits, IsSigned>(0);
 
   for (std::size_t bit = NumBits; bit > 0; --bit) {
+    bool remainder_msb = false;
+    if constexpr (!IsSigned)
+      remainder_msb =
+          (remainder[integer<NumBits, IsSigned>::numwords - 1] >>
+           (std::numeric_limits<typename integer<NumBits, IsSigned>::value_type>::digits - 1)) != 0;
     remainder <<= 1;
 
     constexpr std::size_t word_digits =
-        std::numeric_limits<typename integer<NumBits>::value_type>::digits;
+        std::numeric_limits<typename integer<NumBits, IsSigned>::value_type>::digits;
     std::size_t word = (bit - 1) / word_digits;
     std::size_t offset = (bit - 1) % word_digits;
-    if ((dividend[word] >> offset) & 1) remainder += static_cast<int64_t>(1);
+    if ((dividend[word] >> offset) & 1)
+      remainder += static_cast<typename integer<NumBits, IsSigned>::scalar_type>(1);
 
-    if (remainder >= divisor) {
+    if (remainder_msb || remainder >= divisor) {
       remainder -= divisor;
       std::size_t quotient_word = (bit - 1) / word_digits;
       std::size_t quotient_offset = (bit - 1) % word_digits;
-      quotient[quotient_word] |= typename integer<NumBits>::value_type(1) << quotient_offset;
+      quotient[quotient_word] |= typename integer<NumBits, IsSigned>::value_type(1)
+                                 << quotient_offset;
     }
   }
 }
 
-template <std::size_t NumBits>
-integer<NumBits>& integer<NumBits>::operator%=(integer<NumBits> integer_a) {
+template <std::size_t NumBits, bool IsSigned>
+integer<NumBits, IsSigned>& integer<NumBits, IsSigned>::operator%=(
+    integer<NumBits, IsSigned> integer_a) {
   if (integer_a.is_zero()) throw integer_division_by_zero_error();
 
-  bool const dividend_negative = this->is_negative();
-  bool const divisor_negative = integer_a.is_negative();
+  bool const dividend_negative = IsSigned && this->is_negative();
+  bool const divisor_negative = IsSigned && integer_a.is_negative();
 
   if (dividend_negative) this->negate();
   if (divisor_negative) integer_a.negate();
 
-  integer<NumBits> quotient;
-  integer<NumBits> remainder;
+  integer<NumBits, IsSigned> quotient;
+  integer<NumBits, IsSigned> remainder;
   divide_magnitudes(*this, integer_a, quotient, remainder);
 
   *this = remainder;
@@ -273,18 +315,19 @@ integer<NumBits>& integer<NumBits>::operator%=(integer<NumBits> integer_a) {
   return *this;
 }
 
-template <std::size_t NumBits>
-integer<NumBits>& integer<NumBits>::operator/=(integer<NumBits> integer_a) {
+template <std::size_t NumBits, bool IsSigned>
+integer<NumBits, IsSigned>& integer<NumBits, IsSigned>::operator/=(
+    integer<NumBits, IsSigned> integer_a) {
   if (integer_a.is_zero()) throw integer_division_by_zero_error();
 
-  bool const dividend_negative = this->is_negative();
-  bool const divisor_negative = integer_a.is_negative();
+  bool const dividend_negative = IsSigned && this->is_negative();
+  bool const divisor_negative = IsSigned && integer_a.is_negative();
 
   if (dividend_negative) this->negate();
   if (divisor_negative) integer_a.negate();
 
-  integer<NumBits> quotient;
-  integer<NumBits> remainder;
+  integer<NumBits, IsSigned> quotient;
+  integer<NumBits, IsSigned> remainder;
   divide_magnitudes(*this, integer_a, quotient, remainder);
 
   *this = quotient;
@@ -293,72 +336,64 @@ integer<NumBits>& integer<NumBits>::operator/=(integer<NumBits> integer_a) {
   return *this;
 }
 
-template <std::size_t NumBits>
-integer<NumBits>& integer<NumBits>::operator+=(integer<NumBits> const& integer_a) {
+template <std::size_t NumBits, bool IsSigned>
+integer<NumBits, IsSigned>& integer<NumBits, IsSigned>::operator+=(
+    integer<NumBits, IsSigned> const& integer_a) {
   plus_assign(*this, integer_a);
   return *this;
 }
 
-template <std::size_t NumBits>
-integer<NumBits>& integer<NumBits>::operator+=(int64_t const a) {
+template <std::size_t NumBits, bool IsSigned>
+integer<NumBits, IsSigned>& integer<NumBits, IsSigned>::operator+=(scalar_type const a) {
   plus_assign(*this, a);
   return *this;
 }
 
-template <std::size_t NumBits>
-integer<NumBits>& integer<NumBits>::operator-=(integer<NumBits> const& integer_a) {
+template <std::size_t NumBits, bool IsSigned>
+integer<NumBits, IsSigned>& integer<NumBits, IsSigned>::operator-=(
+    integer<NumBits, IsSigned> const& integer_a) {
   minus_assign(*this, integer_a);
   return *this;
 }
 
-template <std::size_t NumBits>
-integer<NumBits>& integer<NumBits>::operator-=(int64_t const a) {
+template <std::size_t NumBits, bool IsSigned>
+integer<NumBits, IsSigned>& integer<NumBits, IsSigned>::operator-=(scalar_type const a) {
   minus_assign(*this, a);
   return *this;
 }
 
-template <std::size_t NumBits>
-integer<NumBits>& integer<NumBits>::operator*=(int64_t const a) {
-  multiplies_assign(*this, a);
+template <std::size_t NumBits, bool IsSigned>
+integer<NumBits, IsSigned>& integer<NumBits, IsSigned>::operator*=(scalar_type const a) {
+  multiplies_assign(*this, static_cast<uint64_t>(a));
   return *this;
 }
 
-template <std::size_t NumBits>
-integer<NumBits>& integer<NumBits>::operator*=(integer<NumBits> const& integer_a) {
+template <std::size_t NumBits, bool IsSigned>
+integer<NumBits, IsSigned>& integer<NumBits, IsSigned>::operator*=(
+    integer<NumBits, IsSigned> const& integer_a) {
   multiplies_assign(*this, integer_a);
   return *this;
 }
 
-template <std::size_t NumBits>
-void integer<NumBits>::print_raw(std::ostream& os) const {
+template <std::size_t NumBits, bool IsSigned>
+void integer<NumBits, IsSigned>::print_raw(std::ostream& os) const {
   os << "(";
   for (size_type i = numwords - 1; i > 0; --i) os << data_[i] << " ";
   os << data_[0];
   os << ")";
 }
 
-template <std::size_t NumBits>
-void integer<NumBits>::print(std::ostream& os) const {
+template <std::size_t NumBits, bool IsSigned>
+void integer<NumBits, IsSigned>::print(std::ostream& os) const {
   os << get_str();
 }
 
 /**
  * Returns a string with a base10 represenation of the VLI
  */
-template <std::size_t NumBits>
-std::string integer<NumBits>::get_str() const {
-  integer<NumBits> tmp;
-
-  if ((*this).is_negative()) {
-    const_cast<integer<NumBits>&>(*this).negate();
-
-    for (size_type i = 0; i < numwords; ++i) tmp[i] = (*this)[i];
-
-    tmp.negate();
-    const_cast<integer<NumBits>&>(*this).negate();
-  } else {
-    for (size_type i = 0; i < numwords; ++i) tmp[i] = (*this)[i];
-  }
+template <std::size_t NumBits, bool IsSigned>
+std::string integer<NumBits, IsSigned>::get_str() const {
+  integer<NumBits, IsSigned> tmp(*this);
 
   if (tmp.is_negative()) {
     tmp.negate();
@@ -373,24 +408,28 @@ std::string integer<NumBits>::get_str() const {
 /**
  * Returns the order of magnitude of 'value' in base10
  */
-template <std::size_t NumBits>
-typename integer<NumBits>::size_type integer<NumBits>::order_of_magnitude_base10(
-    integer<NumBits> const& value) const {
+template <std::size_t NumBits, bool IsSigned>
+typename integer<NumBits, IsSigned>::size_type
+integer<NumBits, IsSigned>::order_of_magnitude_base10(
+    integer<NumBits, IsSigned> const& value) const {
   assert(!value.is_negative());
 
-  integer<NumBits> value_cpy(value);
-  integer<NumBits> decimal(1);
+  integer<NumBits, IsSigned> value_cpy(value);
+  integer<NumBits, IsSigned> decimal(1);
   size_type exp = 0;
 
   // Find correct order (10^exp)
   while (!value_cpy.is_negative()) {
     value_cpy = value;  // reset
-    integer<NumBits> previous_decimal(decimal);
+    integer<NumBits, IsSigned> previous_decimal(decimal);
     decimal *= 10;
     ++exp;
     if (decimal < previous_decimal)  // Overflow! (we can handle it.)
     {
       break;
+    }
+    if constexpr (!IsSigned) {
+      if (value_cpy < decimal) break;
     }
     value_cpy -= decimal;
   }
@@ -401,17 +440,17 @@ typename integer<NumBits>::size_type integer<NumBits>::order_of_magnitude_base10
 /**
  * A helper function to generate the base10 representation for get_str().
  */
-template <std::size_t NumBits>
-std::string integer<NumBits>::get_str_helper_inplace(integer<NumBits>& value,
-                                                     size_type ten_exp) const {
+template <std::size_t NumBits, bool IsSigned>
+std::string integer<NumBits, IsSigned>::get_str_helper_inplace(integer<NumBits, IsSigned>& value,
+                                                               size_type ten_exp) const {
   assert(!value.is_negative());
 
   // Create a number 10^(exponent-1) sin
-  integer<NumBits> dec(1);
+  integer<NumBits, IsSigned> dec(1);
   for (size_type e = 0; e < ten_exp; ++e) dec *= 10;
 
   // Find the right digit for 10^ten_exp
-  integer<NumBits> value_cpy(value);
+  integer<NumBits, IsSigned> value_cpy(value);
   int digit = 0;
   while ((!value_cpy.is_negative()) && digit <= 11) {
     value_cpy = value;  // reset
@@ -419,14 +458,17 @@ std::string integer<NumBits>::get_str_helper_inplace(integer<NumBits>& value,
     if (digit * dec < (digit - 1) * dec) {  // Overflow (we can handle it.)
       break;
     }
-    value_cpy -= digit * dec;
+    if constexpr (!IsSigned) {
+      if (value_cpy < static_cast<scalar_type>(digit) * dec) break;
+    }
+    value_cpy -= static_cast<scalar_type>(digit) * dec;
   }
   --digit;  // we went to far
 
   assert(digit >= 0);
   assert(digit < 10);
 
-  value -= digit * dec;
+  value -= static_cast<scalar_type>(digit) * dec;
 
   if (ten_exp <= 0)
     return std::to_string(digit);
@@ -435,131 +477,138 @@ std::string integer<NumBits>::get_str_helper_inplace(integer<NumBits>& value,
 }
 
 // free function algebra
-template <std::size_t NumBits>
-void multiply_extend(integer<2 * NumBits>& integer_res, integer<NumBits> const& integer_a,
-                     integer<NumBits> const& integer_b) {
-  multiplies<NumBits>(integer_res, integer_a, integer_b);
+template <std::size_t NumBits, bool IsSigned>
+void multiply_extend(integer<2 * NumBits, IsSigned>& integer_res,
+                     integer<NumBits, IsSigned> const& integer_a,
+                     integer<NumBits, IsSigned> const& integer_b) {
+  multiplies<NumBits, IsSigned>(integer_res, integer_a, integer_b);
 }
 
-template <std::size_t NumBits>
-void multiply_add(integer<2 * NumBits>& integer_res, integer<NumBits> const& integer_a,
-                  integer<NumBits> const& integer_b) {
-  multiply_add_assign<NumBits>(integer_res, integer_a, integer_b);
+template <std::size_t NumBits, bool IsSigned>
+void multiply_add(integer<2 * NumBits, IsSigned>& integer_res,
+                  integer<NumBits, IsSigned> const& integer_a,
+                  integer<NumBits, IsSigned> const& integer_b) {
+  multiply_add_assign<NumBits, IsSigned>(integer_res, integer_a, integer_b);
 }
 
-template <std::size_t NumBits>
-bool is_zero(integer<NumBits> const& v) {
+template <std::size_t NumBits, bool IsSigned>
+bool is_zero(integer<NumBits, IsSigned> const& v) {
   return v.is_zero();
 }
 
-template <std::size_t NumBits>
-void negate_inplace(integer<NumBits>& v) {
+template <std::size_t NumBits, bool IsSigned>
+void negate_inplace(integer<NumBits, IsSigned>& v) {
   v.negate();
 }
 
-template <std::size_t NumBits>
-const integer<NumBits + 64> plus_extend(integer<NumBits> const& integer_a,
-                                        integer<NumBits> const& integer_b) {
-  integer<NumBits + 64> integer_res;
-  plus_extend_assign<NumBits>(integer_res, integer_a, integer_b);
+template <std::size_t NumBits, bool IsSigned>
+const integer<NumBits + 64, IsSigned> plus_extend(integer<NumBits, IsSigned> const& integer_a,
+                                                  integer<NumBits, IsSigned> const& integer_b) {
+  integer<NumBits + 64, IsSigned> integer_res;
+  plus_extend_assign<NumBits, IsSigned>(integer_res, integer_a, integer_b);
   return integer_res;
 }
 
-template <std::size_t NumBits>
-const integer<NumBits> operator+(integer<NumBits> integer_a, int64_t b) {
+template <std::size_t NumBits, bool IsSigned>
+const integer<NumBits, IsSigned> operator+(integer<NumBits, IsSigned> integer_a,
+                                           typename integer<NumBits, IsSigned>::scalar_type b) {
   integer_a += b;
   return integer_a;
 }
 
-template <std::size_t NumBits>
-const integer<NumBits> operator+(int64_t b, integer<NumBits> const& integer_a) {
+template <std::size_t NumBits, bool IsSigned>
+const integer<NumBits, IsSigned> operator+(typename integer<NumBits, IsSigned>::scalar_type b,
+                                           integer<NumBits, IsSigned> const& integer_a) {
   return integer_a + b;
 }
 
-template <std::size_t NumBits>
-const integer<NumBits> operator-(integer<NumBits> integer_a, int64_t b) {
+template <std::size_t NumBits, bool IsSigned>
+const integer<NumBits, IsSigned> operator-(integer<NumBits, IsSigned> integer_a,
+                                           typename integer<NumBits, IsSigned>::scalar_type b) {
   integer_a -= b;
   return integer_a;
 }
 
-template <std::size_t NumBits>
-const integer<NumBits> operator*(integer<NumBits> integer_a, int64_t b) {
+template <std::size_t NumBits, bool IsSigned>
+const integer<NumBits, IsSigned> operator*(integer<NumBits, IsSigned> integer_a,
+                                           typename integer<NumBits, IsSigned>::scalar_type b) {
   integer_a *= b;
   return integer_a;
 }
 
-template <std::size_t NumBits>
-const integer<NumBits> operator*(int64_t b, integer<NumBits> const& a) {
+template <std::size_t NumBits, bool IsSigned>
+const integer<NumBits, IsSigned> operator*(typename integer<NumBits, IsSigned>::scalar_type b,
+                                           integer<NumBits, IsSigned> const& a) {
   return a * b;
 }
 
-template <std::size_t NumBits>
-const integer<NumBits> operator+(integer<NumBits> const& integer_a,
-                                 integer<NumBits> const& integer_b) {
-  integer<NumBits> tmp(integer_a);
+template <std::size_t NumBits, bool IsSigned>
+const integer<NumBits, IsSigned> operator+(integer<NumBits, IsSigned> const& integer_a,
+                                           integer<NumBits, IsSigned> const& integer_b) {
+  integer<NumBits, IsSigned> tmp(integer_a);
   tmp += integer_b;
   return tmp;
 }
 
-template <std::size_t NumBits>
-const integer<NumBits> operator-(integer<NumBits> const& integer_a,
-                                 integer<NumBits> const& integer_b) {
-  integer<NumBits> tmp(integer_a);
+template <std::size_t NumBits, bool IsSigned>
+const integer<NumBits, IsSigned> operator-(integer<NumBits, IsSigned> const& integer_a,
+                                           integer<NumBits, IsSigned> const& integer_b) {
+  integer<NumBits, IsSigned> tmp(integer_a);
   tmp -= integer_b;
   return tmp;
 }
 
-template <std::size_t NumBits>
-const integer<NumBits> operator*(integer<NumBits> const& integer_a,
-                                 integer<NumBits> const& integer_b) {
-  integer<NumBits> tmp(integer_a);
+template <std::size_t NumBits, bool IsSigned>
+const integer<NumBits, IsSigned> operator*(integer<NumBits, IsSigned> const& integer_a,
+                                           integer<NumBits, IsSigned> const& integer_b) {
+  integer<NumBits, IsSigned> tmp(integer_a);
   tmp *= integer_b;
   return tmp;
 }
 
-template <std::size_t NumBits>
-const integer<NumBits> operator/(integer<NumBits> const& integer_a,
-                                 integer<NumBits> const& integer_b) {
-  integer<NumBits> tmp(integer_a);
+template <std::size_t NumBits, bool IsSigned>
+const integer<NumBits, IsSigned> operator/(integer<NumBits, IsSigned> const& integer_a,
+                                           integer<NumBits, IsSigned> const& integer_b) {
+  integer<NumBits, IsSigned> tmp(integer_a);
   tmp /= integer_b;
   return tmp;
 }
 
-template <std::size_t NumBits>
-const integer<NumBits> operator^(integer<NumBits> const& integer_a,
-                                 integer<NumBits> const& integer_b) {
-  integer<NumBits> tmp(integer_a);
+template <std::size_t NumBits, bool IsSigned>
+const integer<NumBits, IsSigned> operator^(integer<NumBits, IsSigned> const& integer_a,
+                                           integer<NumBits, IsSigned> const& integer_b) {
+  integer<NumBits, IsSigned> tmp(integer_a);
   tmp ^= integer_b;
   return tmp;
 }
 
-template <std::size_t NumBits>
-const integer<NumBits> operator&(integer<NumBits> const& integer_a,
-                                 integer<NumBits> const& integer_b) {
-  integer<NumBits> tmp(integer_a);
+template <std::size_t NumBits, bool IsSigned>
+const integer<NumBits, IsSigned> operator&(integer<NumBits, IsSigned> const& integer_a,
+                                           integer<NumBits, IsSigned> const& integer_b) {
+  integer<NumBits, IsSigned> tmp(integer_a);
   tmp &= integer_b;
   return tmp;
 }
 
-template <std::size_t NumBits>
-const integer<NumBits> operator|(integer<NumBits> const& integer_a,
-                                 integer<NumBits> const& integer_b) {
-  integer<NumBits> tmp(integer_a);
+template <std::size_t NumBits, bool IsSigned>
+const integer<NumBits, IsSigned> operator|(integer<NumBits, IsSigned> const& integer_a,
+                                           integer<NumBits, IsSigned> const& integer_b) {
+  integer<NumBits, IsSigned> tmp(integer_a);
   tmp |= integer_b;
   return tmp;
 }
 
-template <std::size_t NumBits>
-const integer<NumBits> operator%(integer<NumBits> const& integer_a,
-                                 integer<NumBits> const& integer_b) {
-  integer<NumBits> tmp(integer_a);
+template <std::size_t NumBits, bool IsSigned>
+const integer<NumBits, IsSigned> operator%(integer<NumBits, IsSigned> const& integer_a,
+                                           integer<NumBits, IsSigned> const& integer_b) {
+  integer<NumBits, IsSigned> tmp(integer_a);
   tmp %= integer_b;
   return tmp;
 }
 
 // stream
-template <std::size_t NumBits>
-std::ostream& operator<<(std::ostream& os, integer<NumBits> const& integer) {
+template <std::size_t NumBits, bool IsSigned>
+std::ostream& operator<<(std::ostream& os, integer<NumBits, IsSigned> const& integer) {
   if (os.flags() & std::ios_base::hex)
     integer.print_raw(os);
   else

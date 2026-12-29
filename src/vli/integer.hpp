@@ -31,6 +31,7 @@
 #define VLI_VLI_HPP
 
 #include <algorithm>
+#include <array>
 #include <cassert>
 #include <cstdint>
 #include <cstring>
@@ -39,6 +40,7 @@
 #include <sstream>
 #include <stdexcept>
 #include <string>
+#include <type_traits>
 
 #include "vli/function_hooks/vli_number_cpu_function_hooks.hpp"
 
@@ -53,29 +55,33 @@ struct integer_division_by_zero_error : public std::runtime_error {
   integer_division_by_zero_error() : std::runtime_error("Divide by zero.") {};
 };
 
-template <std::size_t NumBits>
+template <std::size_t NumBits, bool IsSigned = true>
 class integer;
 
 template <std::size_t NumBits>
-void swap(integer<NumBits>& integer_a, integer<NumBits>& integer_b) {
+using uinteger = integer<NumBits, false>;
+
+template <std::size_t NumBits, bool IsSigned>
+void swap(integer<NumBits, IsSigned>& integer_a, integer<NumBits, IsSigned>& integer_b) {
   std::swap(integer_a.data_, integer_b.data_);
 }
 
 /* \endcond */
 
 /*! \class integer
-    \brief This class models the integer<NumBits> number it is templated over the total number of
-   bit
+    \brief This class models the integer<NumBits, IsSigned> number it is templated over the total
+   number of bits and signedness.
 
     The four basic operators are included: +, -, *, and /. Bitwise and comparison operators are
    also provided. These operators preserve the number of bits.
  */
-template <std::size_t NumBits>
+template <std::size_t NumBits, bool IsSigned>
 class integer {
  public:
-  /*! \brief The value type of the integer number: a 64-bit unsigned integer (x85-64, power64),
-           or 32-bit unsigned (arm) */
+  /*! \brief The value type of the integer number: a 64-bit unsigned integer */
   typedef uint64_t value_type;
+  typedef std::conditional_t<IsSigned, int64_t, uint64_t> scalar_type;
+  static constexpr bool is_signed = IsSigned;
 
   static_assert(NumBits >= std::numeric_limits<value_type>::digits &&
                     NumBits % std::numeric_limits<value_type>::digits == 0,
@@ -110,12 +116,14 @@ class integer {
   */
   integer();
   /**
-   \brief Constructor, the integer<NumBits> number is equal to the parameter.
-   \param num 64-bit int
-   \note  If the parameter is negative, the integer number is initialized with the two complementary
-   method. Copy constructor and destructor are generated automatically by the compiler.
+   \brief Constructor, the integer<NumBits, IsSigned> number is equal to the parameter.
+   \param num 64-bit scalar (signed for integer, unsigned for uinteger)
    */
-  explicit integer(int64_t num);
+  explicit integer(scalar_type num);
+  /**
+   \brief Construct from little-endian 64-bit limbs.
+   */
+  explicit integer(std::array<value_type, numwords> const& limbs_le);
 
 #if defined __GNU_MP_VERSION
   // TODO find a better solution for this.
@@ -150,7 +158,7 @@ class integer {
    \param num 64-bit int
    */
   integer& operator=(integer const& integer_a) = default;
-  integer& operator=(int64_t const num);
+  integer& operator=(scalar_type const num);
 
   /**
    \fn integer<NumBits>& operator >>= (integer<NumBits> const& integer_a)
@@ -200,12 +208,12 @@ class integer {
   integer& operator+=(integer const& integer_a);
 
   /**
-   \fn integer<NumBits>& operator += (int64_t const a)
-   \brief Perform an addition between a integer<NumBits> number and a 64-bit long integer,
+   \fn integer<NumBits>& operator += (scalar_type const a)
+   \brief Perform an addition between an integer<NumBits> number and a 64-bit scalar,
     it conserves the number of bits
-   \param a 64-bit int
+   \param a 64-bit scalar
   */
-  integer& operator+=(const int64_t a);
+  integer& operator+=(const scalar_type a);
 
   /**
    \fn integer<NumBits>& operator -= (integer<NumBits> const& integer_a)
@@ -216,12 +224,12 @@ class integer {
   integer& operator-=(integer const& integer_a);
 
   /**
-   \fn integer<NumBits>& operator -= (int64_t const a)
-   \brief Perform a substraction between a integer<NumBits> number and a signed 64-bit int,
+   \fn integer<NumBits>& operator -= (scalar_type const a)
+   \brief Perform a substraction between an integer<NumBits> number and a 64-bit scalar,
    it conserves the number of bits
-   \param a 64-bit int
+   \param a 64-bit scalar
    */
-  integer& operator-=(const int64_t a);
+  integer& operator-=(const scalar_type a);
 
   /**
    \fn integer<NumBits>& operator *= (integer<NumBits> const& integer_a)
@@ -232,12 +240,12 @@ class integer {
   integer& operator*=(integer const& integer_a);
 
   /**
-   \fn integer<NumBits>& operator *= (int64_t const a)
-   \brief Perform a multiplication between a integer number<NumBits> and a  signed 64-bit int,
+   \fn integer<NumBits>& operator *= (scalar_type const a)
+   \brief Perform a multiplication between an integer number<NumBits> and a 64-bit scalar,
     it conserves the number of bits
-   \param a 64-bit int
+   \param a 64-bit scalar
    */
-  integer& operator*=(int64_t const a);
+  integer& operator*=(scalar_type const a);
 
   /**
    \fn integer<NumBits>& operator /= (integer<NumBits> a)
@@ -312,15 +320,15 @@ class integer {
     The complementary operator <= is implemented explicitly.
    \param a signed int 64-bit
    */
-  bool operator<(int64_t a) const;
+  bool operator<(scalar_type a) const;
 
   /**
-   \fn integer& operator > (int64_t) const
-   \brief Test the inequality > between a signed 64-bit int and a integer<NumBits> number.
+   \fn integer& operator > (scalar_type) const
+   \brief Test the inequality > between a 64-bit scalar and an integer<NumBits> number.
     The complementary operator >= is implemented explicitly.
-   \param a signed int 64-bit
+   \param a 64-bit scalar
    */
-  bool operator>(int64_t a) const;
+  bool operator>(scalar_type a) const;
 
   /* \cond I do not need this part in the doc*/
   bool is_zero() const;
@@ -336,233 +344,240 @@ class integer {
 };
 
 /* \cond */
-template <std::size_t NumBits>
-bool is_zero(integer<NumBits> const& v);
+template <std::size_t NumBits, bool IsSigned>
+bool is_zero(integer<NumBits, IsSigned> const& v);
 
-template <std::size_t NumBits>
-void negate_inplace(integer<NumBits>& v);
+template <std::size_t NumBits, bool IsSigned>
+void negate_inplace(integer<NumBits, IsSigned>& v);
 /* \endcond */
 
 /**
- \brief Addition between an integer<NumBits> and an integer<NumBits> int
- \return integer<NumBits>
- \param integer_a integer<NumBits>
- \param integer_b integer<NumBits>
+ \brief Addition between an integer<NumBits, IsSigned> and an integer<NumBits, IsSigned>
+ \return integer<NumBits, IsSigned>
+ \param integer_a integer<NumBits, IsSigned>
+ \param integer_b integer<NumBits, IsSigned>
  This operator performs an addition between two integer,
  the return has the same size than the input.
  The ASM solver is specific.
  */
-template <std::size_t NumBits>
-const integer<NumBits> operator+(integer<NumBits> const& integer_a,
-                                 integer<NumBits> const& integer_b);
+template <std::size_t NumBits, bool IsSigned>
+const integer<NumBits, IsSigned> operator+(integer<NumBits, IsSigned> const& integer_a,
+                                           integer<NumBits, IsSigned> const& integer_b);
 
 /**
- \brief Substraction between an integer<NumBits> and an integer<NumBits> int
- \return integer<NumBits>
- \param integer_a integer<NumBits>
- \param integer_b integer<NumBits>
+ \brief Substraction between an integer<NumBits, IsSigned> and an integer<NumBits, IsSigned>
+ \return integer<NumBits, IsSigned>
+ \param integer_a integer<NumBits, IsSigned>
+ \param integer_b integer<NumBits, IsSigned>
  This operator performs a substraction between two integer,
  the return has the same size than the input.
  The ASM solver is specific.
  */
-template <std::size_t NumBits>
-const integer<NumBits> operator-(integer<NumBits> const& integer_a,
-                                 integer<NumBits> const& integer_b);
+template <std::size_t NumBits, bool IsSigned>
+const integer<NumBits, IsSigned> operator-(integer<NumBits, IsSigned> const& integer_a,
+                                           integer<NumBits, IsSigned> const& integer_b);
 
 /**
- \brief Multiplication between an integer<NumBits> and an integer<NumBits> int
- \return integer<NumBits>
- \param integer_a integer<NumBits>
- \param integer_b integer<NumBits>
+ \brief Multiplication between an integer<NumBits, IsSigned> and an integer<NumBits, IsSigned>
+ \return integer<NumBits, IsSigned>
+ \param integer_a integer<NumBits, IsSigned>
+ \param integer_b integer<NumBits, IsSigned>
  This operator performs a multiplication between two integer,
  the return has the same size than the input.
  The ASM solver is specific.
  */
-template <std::size_t NumBits>
-const integer<NumBits> operator*(integer<NumBits> const& integer_a,
-                                 integer<NumBits> const& integer_b);
+template <std::size_t NumBits, bool IsSigned>
+const integer<NumBits, IsSigned> operator*(integer<NumBits, IsSigned> const& integer_a,
+                                           integer<NumBits, IsSigned> const& integer_b);
 
 /**
- \brief Division between an integer<NumBits> and an integer<NumBits> int
- \return integer<NumBits>
- \param integer_a integer<NumBits>
- \param integer_b integer<NumBits>
+ \brief Division between an integer<NumBits, IsSigned> and an integer<NumBits, IsSigned>
+ \return integer<NumBits, IsSigned>
+ \param integer_a integer<NumBits, IsSigned>
+ \param integer_b integer<NumBits, IsSigned>
  This operator performs a division between two integer,
  the return has the same size than the input.
  The ASM solver is specific.
  */
-template <std::size_t NumBits>
-const integer<NumBits> operator/(integer<NumBits> const& integer_a,
-                                 integer<NumBits> const& integer_b);
+template <std::size_t NumBits, bool IsSigned>
+const integer<NumBits, IsSigned> operator/(integer<NumBits, IsSigned> const& integer_a,
+                                           integer<NumBits, IsSigned> const& integer_b);
 
 /**
- \brief bitwise-and between an integer<NumBits> and an integer<NumBits> int
- \return integer<NumBits>
- \param integer_a integer<NumBits>
- \param integer_b integer<NumBits>
+ \brief bitwise-and between an integer<NumBits, IsSigned> and an integer<NumBits, IsSigned>
+ \return integer<NumBits, IsSigned>
+ \param integer_a integer<NumBits, IsSigned>
+ \param integer_b integer<NumBits, IsSigned>
  This operator performs a bitwise-and between two integer,
  the return has the same size than the input.
  The ASM solver is specific.
  */
-template <std::size_t NumBits>
-const integer<NumBits> operator&(integer<NumBits> const& integer_a,
-                                 integer<NumBits> const& integer_b);
+template <std::size_t NumBits, bool IsSigned>
+const integer<NumBits, IsSigned> operator&(integer<NumBits, IsSigned> const& integer_a,
+                                           integer<NumBits, IsSigned> const& integer_b);
 
 /**
- \brief bitwise-or between an integer<NumBits> and an integer<NumBits> int
- \return integer<NumBits>
- \param integer_a integer<NumBits>
- \param integer_b integer<NumBits>
+ \brief bitwise-or between an integer<NumBits, IsSigned> and an integer<NumBits, IsSigned>
+ \return integer<NumBits, IsSigned>
+ \param integer_a integer<NumBits, IsSigned>
+ \param integer_b integer<NumBits, IsSigned>
  This operator performs a bitwise-or between two integer,
  the return has the same size than the input.
  The ASM solver is specific.
  */
-template <std::size_t NumBits>
-const integer<NumBits> operator|(integer<NumBits> const& integer_a,
-                                 integer<NumBits> const& integer_b);
+template <std::size_t NumBits, bool IsSigned>
+const integer<NumBits, IsSigned> operator|(integer<NumBits, IsSigned> const& integer_a,
+                                           integer<NumBits, IsSigned> const& integer_b);
 
 /**
- \brief bitwise-xor between an integer<NumBits> and an integer<NumBits> int
- \return integer<NumBits>
- \param integer_a integer<NumBits>
- \param integer_b integer<NumBits>
- This operator performs a bitwise-or between two integer,
+ \brief bitwise-xor between an integer<NumBits, IsSigned> and an integer<NumBits, IsSigned>
+ \return integer<NumBits, IsSigned>
+ \param integer_a integer<NumBits, IsSigned>
+ \param integer_b integer<NumBits, IsSigned>
+ This operator performs a bitwise-xor between two integer,
  the return has the same size than the input.
  The ASM solver is specific.
  */
-template <std::size_t NumBits>
-const integer<NumBits> operator^(integer<NumBits> const& integer_a,
-                                 integer<NumBits> const& integer_b);
+template <std::size_t NumBits, bool IsSigned>
+const integer<NumBits, IsSigned> operator^(integer<NumBits, IsSigned> const& integer_a,
+                                           integer<NumBits, IsSigned> const& integer_b);
 
 /**
- \brief modulo between an integer<NumBits> and an integer<NumBits> int
- \return integer<NumBits>
- \param integer_a integer<NumBits>
- \param integer_b integer<NumBits>
+ \brief modulo between an integer<NumBits, IsSigned> and an integer<NumBits, IsSigned>
+ \return integer<NumBits, IsSigned>
+ \param integer_a integer<NumBits, IsSigned>
+ \param integer_b integer<NumBits, IsSigned>
  This operator performs a modulo between two integer,
  the return has the same size than the input.
  The ASM solver is specific.
  */
-template <std::size_t NumBits>
-const integer<NumBits> operator%(integer<NumBits> const& integer_a,
-                                 integer<NumBits> const& integer_b);
+template <std::size_t NumBits, bool IsSigned>
+const integer<NumBits, IsSigned> operator%(integer<NumBits, IsSigned> const& integer_a,
+                                           integer<NumBits, IsSigned> const& integer_b);
 
 /**
- \brief Addition between an integer<NumBits> and a signed 64-bit int
- \return integer<NumBits>
- \param integer_a integer<NumBits>
- \param b int64_t
- This operator performs an addition between an integer and as signed 64 bits integer,
+ \brief Addition between an integer<NumBits, IsSigned> and a 64-bit scalar
+ \return integer<NumBits, IsSigned>
+ \param integer_a integer<NumBits, IsSigned>
+ \param b scalar_type (int64_t for signed, uint64_t for unsigned)
+ This operator performs an addition between an integer and a 64-bit scalar,
  the return has the same size than the input.
  The ASM solver is specific. This operator is not implemented directly for performance
  issue.
  */
-template <std::size_t NumBits>
-const integer<NumBits> operator+(integer<NumBits> integer_a, int64_t b);
+template <std::size_t NumBits, bool IsSigned>
+const integer<NumBits, IsSigned> operator+(integer<NumBits, IsSigned> integer_a,
+                                           typename integer<NumBits, IsSigned>::scalar_type b);
 
 /**
- \brief Addition between a signed 64-bit integer and an integer<NumBits>
- \return integer number<NumBits>
- \param b int64_t
- \param integer_b integer<NumBits>
- This operator performs an addition between an integer and as signed 64 bits integer,
-  the return has the same size than the input.
- The ASM solver is specific. This operator is not implemented directly for performance
- issue.
- */
-template <std::size_t NumBits>
-const integer<NumBits> operator+(int64_t b, integer<NumBits> const& integer_b);
-
-/**
- \brief Addition between an integer<NumBits> number and a signed 64-bit int
- \return integer number<NumBits+64>
- \param integer_a an integer<NumBits>
- \param integer_b an integer<NumBits>
- This operator performs an addition between an integer<NumBits> and as signed 64 bits int,
-  the return has the same size than the input.
- The ASM solver is specific. This operator is not implemented directly for performance
- issue.
- */
-template <std::size_t NumBits>  // extented arithmetic
-const integer<NumBits + 64> plus_extend(integer<NumBits> const& integer_a,
-                                        integer<NumBits> const& integer_b);
-
-/**
- \brief substraction between an integer<NumBits> number and a signed 64-bit int
- \return integer number<NumBits>
- \param integer_a integer number<NumBits>
- \param b int64_t
- This operator performs an addition between an integer<NumBits> and as signed 64 bits int,
+ \brief Addition between a 64-bit scalar and an integer<NumBits, IsSigned>
+ \return integer<NumBits, IsSigned>
+ \param b scalar_type (int64_t for signed, uint64_t for unsigned)
+ \param integer_b integer<NumBits, IsSigned>
+ This operator performs an addition between a 64-bit scalar and an integer,
  the return has the same size than the input.
  The ASM solver is specific. This operator is not implemented directly for performance
  issue.
  */
-template <std::size_t NumBits>
-const integer<NumBits> operator-(integer<NumBits> integer_a, int64_t b);
+template <std::size_t NumBits, bool IsSigned>
+const integer<NumBits, IsSigned> operator+(typename integer<NumBits, IsSigned>::scalar_type b,
+                                           integer<NumBits, IsSigned> const& integer_b);
 
 /**
- \brief multiplication between an integer<NumBits> and a signed 64-bit int
- \return integer<NumBits>
- \param integer_a integer number<NumBits>
- \param b int64_t
- This operator performs an addition between an integer<NumBits> and as signed 64 bits int,
-  the return has the same size than the input.
+ \brief Extended addition between two integer<NumBits, IsSigned>
+ \return integer<NumBits+64, IsSigned>
+ \param integer_a an integer<NumBits, IsSigned>
+ \param integer_b an integer<NumBits, IsSigned>
+ This operator performs an extended addition between two integer<NumBits, IsSigned>.
  The ASM solver is specific. This operator is not implemented directly for performance
  issue.
  */
-template <std::size_t NumBits>
-const integer<NumBits> operator*(integer<NumBits> integer_a, int64_t b);
+template <std::size_t NumBits, bool IsSigned>  // extented arithmetic
+const integer<NumBits + 64, IsSigned> plus_extend(integer<NumBits, IsSigned> const& integer_a,
+                                                  integer<NumBits, IsSigned> const& integer_b);
 
 /**
- \brief multiplication between a signed 64-bit int and integer<NumBits> number
- \return integer number<NumBits>
- \param a int64_t
- \param integer_b integer number<NumBits>
- This operator performs an addition between an integer<NumBits> and as signed 64 bits int,
+ \brief Substraction between an integer<NumBits, IsSigned> and a 64-bit scalar
+ \return integer<NumBits, IsSigned>
+ \param integer_a integer<NumBits, IsSigned>
+ \param b scalar_type (int64_t for signed, uint64_t for unsigned)
+ This operator performs a substraction between an integer<NumBits, IsSigned> and a 64-bit scalar,
  the return has the same size than the input.
  The ASM solver is specific. This operator is not implemented directly for performance
  issue.
  */
-template <std::size_t NumBits>
-const integer<NumBits> operator*(int64_t a, integer<NumBits> const& integer_b);
+template <std::size_t NumBits, bool IsSigned>
+const integer<NumBits, IsSigned> operator-(integer<NumBits, IsSigned> integer_a,
+                                           typename integer<NumBits, IsSigned>::scalar_type b);
 
 /**
- \brief extended multiplication between two integer<NumBits>
+ \brief Multiplication between an integer<NumBits, IsSigned> and a 64-bit scalar
+ \return integer<NumBits, IsSigned>
+ \param integer_a integer<NumBits, IsSigned>
+ \param b scalar_type (int64_t for signed, uint64_t for unsigned)
+ This operator performs a multiplication between an integer<NumBits, IsSigned> and a 64-bit scalar,
+ the return has the same size than the input.
+ The ASM solver is specific. This operator is not implemented directly for performance
+ issue.
+ */
+template <std::size_t NumBits, bool IsSigned>
+const integer<NumBits, IsSigned> operator*(integer<NumBits, IsSigned> integer_a,
+                                           typename integer<NumBits, IsSigned>::scalar_type b);
+
+/**
+ \brief Multiplication between a 64-bit scalar and an integer<NumBits, IsSigned>
+ \return integer<NumBits, IsSigned>
+ \param a scalar_type (int64_t for signed, uint64_t for unsigned)
+ \param integer_b integer<NumBits, IsSigned>
+ This operator performs a multiplication between a 64-bit scalar and an integer<NumBits, IsSigned>,
+ the return has the same size than the input.
+ The ASM solver is specific. This operator is not implemented directly for performance
+ issue.
+ */
+template <std::size_t NumBits, bool IsSigned>
+const integer<NumBits, IsSigned> operator*(typename integer<NumBits, IsSigned>::scalar_type a,
+                                           integer<NumBits, IsSigned> const& integer_b);
+
+/**
+ \brief extended multiplication between two integer<NumBits, IsSigned>
  \return void
- \param integer_res integer number<2*umBits>
- \param integer_a integer number<NumBits>
- \param integer_b integer number<NumBits>
- This operator performs an addition between two integer<NumBits>, the result is twice larger than
- the input. The ASM solver is specific and implemented directly for performance.
+ \param integer_res integer<2*NumBits, IsSigned>
+ \param integer_a integer<NumBits, IsSigned>
+ \param integer_b integer<NumBits, IsSigned>
+ This operator performs an extended multiplication between two integer<NumBits, IsSigned>, the
+ result is twice larger than the input. The ASM solver is specific and implemented directly for
+ performance.
  \warning The size template parameter must be twice large for the output. This operation gives a new
  type.
  */
-template <std::size_t NumBits>
-void multiply_extend(integer<2 * NumBits>& integer_res, integer<NumBits> const& integer_a,
-                     integer<NumBits> const& integer_b);  // C nt = non truncated
+template <std::size_t NumBits, bool IsSigned>
+void multiply_extend(integer<2 * NumBits, IsSigned>& integer_res,
+                     integer<NumBits, IsSigned> const& integer_a,
+                     integer<NumBits, IsSigned> const& integer_b);  // C nt = non truncated
 
 /**
  \brief fuse multiply-add operation
  \return void
- \param integer_res integer number<2*NumBits>
- \param integer_a integer number<NumBits>
- \param integer_b integer number<NumBits>
- This operator performs an addition between two integer<NumBits>, the result is twice larger than
- the input. The ASM solver is specific and implemented directly for performance.
+ \param integer_res integer<2*NumBits, IsSigned>
+ \param integer_a integer<NumBits, IsSigned>
+ \param integer_b integer<NumBits, IsSigned>
+ This operator performs a fused multiply-add between two integer<NumBits, IsSigned>, the result is
+ twice larger than the input. The ASM solver is specific and implemented directly for performance.
  \warning The size template parameter must be twice large for the output. This operation gives a new
  type.
  */
-template <std::size_t NumBits>
-void multiply_add(integer<2 * NumBits>& integer_res, integer<NumBits> const& integer_a,
-                  integer<NumBits> const& integer_b);  // C
+template <std::size_t NumBits, bool IsSigned>
+void multiply_add(integer<2 * NumBits, IsSigned>& integer_res,
+                  integer<NumBits, IsSigned> const& integer_a,
+                  integer<NumBits, IsSigned> const& integer_b);  // C
 
 /**
      \brief  stream operator
       As classical iostream, the integer stream allows hexadecimal e.g. std::cout << or std::cout <<
    std::hex <<
 */
-template <std::size_t NumBits>
-std::ostream& operator<<(std::ostream& os, integer<NumBits> const&);
+template <std::size_t NumBits, bool IsSigned>
+std::ostream& operator<<(std::ostream& os, integer<NumBits, IsSigned> const&);
 }  // namespace vli
 
 #include <vli/integer.ipp>

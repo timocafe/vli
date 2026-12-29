@@ -41,9 +41,11 @@
 
 namespace vli {
 namespace detail {
-// forward declaration for muladd function
+// forward declaration for muladd / umuladd functions
 template <std::size_t NumWords>
 void muladd(uint64_t* x, uint64_t const* y, uint64_t const* z);
+template <std::size_t NumWords>
+void umuladd(uint64_t* x, uint64_t const* y, uint64_t const* z);
 
 inline void generic_mul128(uint64_t lhs, uint64_t rhs, uint64_t& low, uint64_t& high) {
 #if defined(__SIZEOF_INT128__)
@@ -196,6 +198,25 @@ void mul(uint64_t* x, uint64_t const b) {
     carry = high;
   }
   if (x_negative != scalar_negative) generic_negate_in_place(x, NumWords);
+}
+
+template <std::size_t NumWords>
+void umul(uint64_t* x, uint64_t const* y, uint64_t const* z) {
+  for (std::size_t i = 0; i < 2 * NumWords; ++i) x[i] = 0;
+  umuladd<NumWords>(x, y, z);
+}
+
+template <std::size_t NumWords>
+void umul(uint64_t* x, uint64_t const b) {
+  uint64_t carry = 0;
+  for (std::size_t i = 0; i < NumWords; ++i) {
+    uint64_t low;
+    uint64_t high;
+    generic_mul128(x[i], b, low, high);
+    x[i] = low + carry;
+    high += (x[i] < low);
+    carry = high;
+  }
 }
 
 }  // end namespace detail

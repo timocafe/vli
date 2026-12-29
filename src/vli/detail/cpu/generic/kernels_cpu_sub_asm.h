@@ -50,29 +50,40 @@ inline void generic_sub_word(uint64_t& result, uint64_t lhs, uint64_t rhs, uint6
 }
 
 template <std::size_t NumWords>
-struct helper_inline_sub {
-  static void inline_sub(uint64_t* x, uint64_t const* y) {
-    uint64_t borrow = 0;
-    for (std::size_t i = 0; i < NumWords; ++i) {
-      uint64_t borrow_out;
-      generic_sub_word(x[i], x[i], y[i], borrow, borrow_out);
-      borrow = borrow_out;
-    }
+inline void inline_sub(uint64_t* x, uint64_t const* y) {
+  uint64_t borrow = 0;
+  for (std::size_t i = 0; i < NumWords; ++i) {
+    uint64_t borrow_out;
+    generic_sub_word(x[i], x[i], y[i], borrow, borrow_out);
+    borrow = borrow_out;
   }
+}
 
-  static void inline_sub(uint64_t* x, uint64_t const scalar) {
-    uint64_t borrow;
-    generic_sub_word(x[0], x[0], scalar, 0, borrow);
+template <std::size_t NumWords>
+inline void inline_sub(uint64_t* x, uint64_t const scalar) {
+  uint64_t borrow;
+  generic_sub_word(x[0], x[0], scalar, 0, borrow);
 
-    const int64_t sign = static_cast<int64_t>(scalar) >> 63;
-    const uint64_t sign_word = static_cast<uint64_t>(sign);
-    for (std::size_t i = 1; i < NumWords; ++i) {
-      uint64_t borrow_out;
-      generic_sub_word(x[i], x[i], sign_word, borrow, borrow_out);
-      borrow = borrow_out;
-    }
+  const int64_t sign = static_cast<int64_t>(scalar) >> 63;
+  const uint64_t sign_word = static_cast<uint64_t>(sign);
+  for (std::size_t i = 1; i < NumWords; ++i) {
+    uint64_t borrow_out;
+    generic_sub_word(x[i], x[i], sign_word, borrow, borrow_out);
+    borrow = borrow_out;
   }
-};
+}
+
+template <std::size_t NumWords>
+inline void inline_usub(uint64_t* x, uint64_t const scalar) {
+  uint64_t borrow;
+  generic_sub_word(x[0], x[0], scalar, 0, borrow);
+
+  for (std::size_t i = 1; i < NumWords && borrow != 0; ++i) {
+    uint64_t borrow_out;
+    generic_sub_word(x[i], x[i], uint64_t(0), borrow, borrow_out);
+    borrow = borrow_out;
+  }
+}
 }  // end namespace detail
 }  // end namespace vli
 /* \endcond I do not need this part in the doc*/
